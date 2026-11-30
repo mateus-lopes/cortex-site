@@ -415,12 +415,12 @@ a.card:hover { border-color: var(--accent); }
 .uso { --c1: #257de0; --c2: #f47230; --c3: #00b894; --cout: #9a9a9a; --cverde: #008a17; --cyt: #ec4647; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .uso { --c1: #338ced; --c2: #e76624; --c3: #00a888; --cout: #7a7a7a; --cverde: #0aac23; --cyt: #eb6263; } }
 :root[data-theme="dark"] .uso { --c1: #338ced; --c2: #e76624; --c3: #00a888; --cout: #7a7a7a; --cverde: #0aac23; --cyt: #eb6263; }
-.tr-ts { --cor: var(--c1); }
+.tr-ts { --cor: var(--text); }  /* trabalho da TS em preto (no tema escuro, a cor do texto) */
 .tr-teams { --cor: var(--c3); }
 .tr-lazer { --cor: var(--c2); }
 /* jogos no gráfico dia a dia: CS2 e Aim Lab laranja, LEGO azul, Super Auto Pets verde, YouTube vermelho, resto cinza */
 .j-laranja { --cor: var(--c2); } .j-azul { --cor: var(--c1); } .j-verde { --cor: var(--cverde); } .j-yt { --cor: var(--cyt); } .j-cinza { --cor: var(--cout); }
-.dd-semana .c-trab { color: var(--c1); }
+.dd-semana .c-trab { color: var(--text); }
 .dd-semana .c-jogo { color: var(--c2); }
 .uso .legenda i { background: var(--cor); }
 .uso-jogos .trilho i { background: var(--c1) !important; }
