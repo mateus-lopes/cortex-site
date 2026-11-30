@@ -773,7 +773,7 @@ function diaADia(dias, doMes, hojeIso, D) {
     return `<div class="dd-semana"><span>${rotulo}</span><b class="c-trab">${t ? horas(t) : '—'}</b><b class="c-jogo">${j ? horas(j) : '—'}</b></div>${sem.map((l) => l.html).join('')}`;
   }).join('');
   const eixo = Array.from({ length: 13 }, (_, i) => `<span style="left:${pct(i * 120)}%">${i * 2}h</span>`).join('');
-  return `<div class="legenda dd-legenda"><span><i class="tr-ts"></i>Terminal (TS)</span><span><i class="tr-teams"></i>Teams</span></div>
+  return `<div class="legenda dd-legenda"><span><i class="tr-ts"></i>Terminal (TS)</span><span><i class="tr-teams"></i>Teams</span><span><i class="j-laranja"></i>Counter-Strike 2 / Aimlabs</span><span><i class="j-verde"></i>Super Auto Pets</span><span><i class="j-azul"></i>LEGO City Undercover</span><span><i class="j-yt"></i>YouTube</span><span><i class="j-cinza"></i>Outros jogos</span></div>
     <div class="dd-scroll"><div class="dd">
       <div class="dd-cab"><span></span><div class="dd-eixo">${eixo}</div><span>Trabalho</span><span>Jogo</span></div>
       ${corpo}
