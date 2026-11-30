@@ -433,5 +433,16 @@ a.card:hover { border-color: var(--accent); }
 .uso-jogos .trilho { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
 .uso-jogos .trilho i { display: block; height: 100%; background: var(--c-tip); }
 .uso-jogos b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.saude { border-left: 4px solid var(--c-tip); }
+.saude.s-amarelo { border-left-color: var(--c-warning); }
+.saude.s-vermelho { border-left-color: var(--c-danger); }
+.saude .frase { margin: 8px 0 0; font-size: 18px; font-weight: 600; line-height: 1.4; letter-spacing: -.01em; }
+.sinais { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.sinais li { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--border) 40%, transparent); font-size: 12px; color: var(--muted); }
+.sinais li i { width: 10px; height: 10px; border-radius: 50%; background: var(--c-tip); }
+.sinais .s-amarelo i { background: var(--c-warning); }
+.sinais .s-vermelho i { background: var(--c-danger); }
+.sinais b { font-size: 18px; color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) { .sinais { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 760px) { .uso-tiles { grid-template-columns: 1fr 1fr; } .uso-dupla { grid-template-columns: 1fr; } }
 @media (max-width: 480px) { .uso-barras { gap: 2px; height: 150px; } .uso .v.big { font-size: 22px; } }

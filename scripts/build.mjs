@@ -672,6 +672,46 @@ function horas(m) {
   return h ? `${h}h${r ? pad(r) : ''}` : `${r} min`;
 }
 
+// Card de saúde mental: sinais dos últimos 7 dias, cada um verde/amarelo/vermelho, e uma frase no estilo treinador
+// (fatos + um foco). Limites combinados com o Mateus em 30/11/2026.
+const SINAIS = [
+  // chave, rótulo, valor, [limite verde, limite amarelo], texto do fato, foco
+  { k: 'noites', rotulo: 'Noites depois da 00h', fmt: (v) => `${v}`, lim: [0, 1],
+    fato: (v) => `${v} ${v === 1 ? 'noite' : 'noites'} depois da meia-noite`, foco: 'desligar o PC até as 23h' },
+  { k: 'lazer', rotulo: 'Jogo/YouTube no expediente', fmt: horas, lim: [15, 120],
+    fato: (v) => `${horas(v)} de jogo e YouTube no expediente`, foco: 'jogo e YouTube só depois das 18h' },
+  { k: 'fora', rotulo: 'Trabalho fora das 8h–18h', fmt: horas, lim: [60, 180],
+    fato: (v) => `${horas(v)} de trabalho fora do horário`, foco: 'fechar o trabalho às 18h' },
+  { k: 'jogo2h', rotulo: 'Dias com jogo acima de 2h', fmt: (v) => `${v}`, lim: [1, 2],
+    fato: (v) => `${v} dias com mais de 2h de jogo`, foco: 'no máximo 2h de jogo por dia' },
+  { k: 'longas', rotulo: 'Sessões de 2h+ sem pausa', fmt: (v) => `${v}`, lim: [1, 2],
+    fato: (v) => `${v} sessões de mais de 2h sem pausa`, foco: 'levantar a cada 1h30' },
+];
+function saudeMental(dias, hoje, iso, mais) {
+  const ult7 = Array.from({ length: 7 }, (_, i) => dias.get(iso(mais(hoje, i - 6)))).filter(Boolean);
+  const soma = (k) => ult7.reduce((s, d) => s + (Number(d[k]) || 0), 0);
+  const valores = {
+    noites: ult7.filter((d) => d.noite).length,
+    lazer: soma('lazer-expediente'),
+    fora: soma('trabalho-fora'),
+    jogo2h: ult7.filter((d) => (Number(d.jogos) || 0) > 120).length,
+    longas: soma('sessões-longas'),
+  };
+  const nivel = (s) => (valores[s.k] <= s.lim[0] ? 'verde' : valores[s.k] <= s.lim[1] ? 'amarelo' : 'vermelho');
+  const avaliados = SINAIS.map((s) => ({ ...s, v: valores[s.k], n: nivel(s) }));
+  const ruins = [...avaliados.filter((s) => s.n === 'vermelho'), ...avaliados.filter((s) => s.n === 'amarelo')];
+  const frase = ruins.length
+    ? `${ruins.map((s) => s.fato(s.v)).join(', ').replace(/^./, (c) => c.toUpperCase())}. Foco desta semana: ${ruins[0].foco}.`
+    : 'Todos os sinais no verde. Mantém o ritmo.';
+  const geral = ruins.some((s) => s.n === 'vermelho') ? 'vermelho' : ruins.length ? 'amarelo' : 'verde';
+  const linhas = avaliados.map((s) => `<li class="s-${s.n}"><i aria-hidden="true"></i><span>${s.rotulo}</span><b>${s.fmt(s.v)}</b></li>`).join('');
+  return `<section class="card-w saude s-${geral}" aria-labelledby="saude-titulo">
+    <p class="lbl" id="saude-titulo">Saúde mental · últimos 7 dias</p>
+    <p class="frase">${escapeHtml(frase)}</p>
+    <ul class="sinais">${linhas}</ul>
+  </section>`;
+}
+
 function usoPage(nota) {
   const head = (sub) => `<header class="inicio-head"><h1>Uso do PC</h1>${sub ? `<p>${sub}</p>` : ''}</header>`;
   if (!nota?.data?.dias?.length) return `<div class="uso">${head()}<p>Sem dados ainda.</p></div>`;
@@ -682,8 +722,8 @@ function usoPage(nota) {
   const mais = (dt, k) => new Date(dt.getTime() + k * 864e5);
   const hoje = D(hojeIso);
   const soma = (lista, k) => lista.reduce((s, d) => s + (Number(d?.[k]) || 0), 0);
-  const coletados = (lista) => lista.filter((d) => d.fonte !== 'steam');
-  const inicioColeta = [...dias.values()].find((d) => d.fonte !== 'steam')?.data;
+  const coletados = (lista) => lista.filter((d) => d.fonte === undefined);
+  const inicioColeta = [...dias.values()].find((d) => d.fonte === undefined)?.data;
   const dataCurta = (s) => `${String(s).slice(8, 10)}/${String(s).slice(5, 7)}`;
 
   // semanas de segunda a domingo
@@ -695,7 +735,7 @@ function usoPage(nota) {
   const vsAnt = (k, lista) => (lista.length ? `semana passada: ${horas(soma(lista, k))}` : '');
   const desde = inicioColeta && inicioColeta > iso(seg) ? `contando desde ${dataCurta(inicioColeta)}` : '';
   const tiles = [
-    tile('Hoje no PC', hojeD && hojeD.fonte !== 'steam' ? horas(hojeD.ativo) : '—', hojeD?.início ? `das ${hojeD.início} às ${hojeD.fim}` : ''),
+    tile('Hoje no PC', hojeD && hojeD.fonte === undefined ? horas(hojeD.ativo) : '—', hojeD?.início ? `das ${hojeD.início} às ${hojeD.fim}` : ''),
     tile('Esta semana', horas(soma(coletados(sem), 'ativo')), desde || vsAnt('ativo', coletados(ant))),
     tile('YouTube na semana', horas(soma(coletados(sem), 'youtube')), desde || vsAnt('youtube', coletados(ant))),
     tile('Jogos na semana', horas(soma(sem, 'jogos')), vsAnt('jogos', ant)),
@@ -704,16 +744,16 @@ function usoPage(nota) {
   // barras do mês
   const ym = hojeIso.slice(0, 7);
   const doMes = Array.from({ length: lastDay(ym) }, (_, i) => `${ym}-${pad(i + 1)}`);
-  const total = (d) => (d ? (d.fonte === 'steam' ? Number(d.jogos) || 0 : Number(d.ativo) || 0) : 0);
+  const total = (d) => (d ? (d.fonte !== undefined ? Number(d.jogos) || 0 : Number(d.ativo) || 0) : 0);
   const maximo = Math.max(60, ...doMes.map((s) => total(dias.get(s))));
   const barras = doMes.map((s) => {
     const d = dias.get(s), n = Number(s.slice(8)), dt = D(s);
     const futuro = s > hojeIso;
     const partes = d ? CAT_USO.filter(([k]) => d[k]).map(([k, nome]) =>
       `<span class="seg-${k}" style="height:${(100 * d[k] / maximo).toFixed(1)}%" title="${nome}: ${horas(d[k])}"></span>`).join('') : '';
-    const dica = d ? `${DIAS_SEM[dt.getUTCDay()]} ${n}: ${horas(total(d))}${d.fonte === 'steam' ? ' (só jogos)' : ''}` : `${DIAS_SEM[dt.getUTCDay()]} ${n}`;
+    const dica = d ? `${DIAS_SEM[dt.getUTCDay()]} ${n}: ${horas(total(d))}${d.fonte !== undefined ? ' (só jogos)' : ''}` : `${DIAS_SEM[dt.getUTCDay()]} ${n}`;
     const rotulo = n === 1 || n % 5 === 0 || s === hojeIso ? n : '';
-    return `<div class="dia${futuro ? ' futuro' : ''}${s === hojeIso ? ' hoje' : ''}${d?.fonte === 'steam' ? ' so-jogos' : ''}" title="${escapeHtml(dica)}">
+    return `<div class="dia${futuro ? ' futuro' : ''}${s === hojeIso ? ' hoje' : ''}${d?.fonte !== undefined ? ' so-jogos' : ''}" title="${escapeHtml(dica)}">
       <div class="uso-pilha">${partes}</div><span class="n">${rotulo}</span></div>`;
   }).join('');
   const mes = doMes.map((s) => dias.get(s)).filter(Boolean);
@@ -740,6 +780,7 @@ function usoPage(nota) {
   return `
 <div class="uso">
   ${head(`${dataCurta(hojeIso)}${hora ? `, atualizado às ${hora}` : ''}`)}
+  ${saudeMental(dias, hoje, iso, mais)}
   <section class="uso-tiles">${tiles}</section>
   <section class="card-w uso-mes" aria-labelledby="uso-mes-titulo">
     <p class="lbl" id="uso-mes-titulo">Por dia em ${nomeMes}</p>
