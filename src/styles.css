@@ -415,60 +415,54 @@ a.card:hover { border-color: var(--accent); }
 .uso { --c1: #257de0; --c2: #f47230; --c3: #00b894; --cout: #9a9a9a; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .uso { --c1: #338ced; --c2: #e76624; --c3: #00a888; --cout: #7a7a7a; } }
 :root[data-theme="dark"] .uso { --c1: #338ced; --c2: #e76624; --c3: #00a888; --cout: #7a7a7a; }
-.tr-ts, .gl-1 { --cor: var(--c1); }
-.tr-teams, .gl-3 { --cor: var(--c3); }
-.tr-lazer, .gl-2 { --cor: var(--c2); }
-.gl-out { --cor: var(--cout); }
+.tr-ts { --cor: var(--c1); }
+.tr-teams { --cor: var(--c3); }
+.tr-lazer { --cor: var(--c2); }
+.dd-semana .c-trab { color: var(--c1); }
+.dd-semana .c-jogo { color: var(--c2); }
 .uso .legenda i { background: var(--cor); }
 .uso-jogos .trilho i { background: var(--c1) !important; }
 
-/* grade comum: linhas horizontais com rótulo à esquerda */
-.uso .g { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border); }
-.uso .g span { position: absolute; right: calc(100% + 6px); top: -7px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
-
-/* dica (mouse, toque ou teclado) */
-.uso .tip { display: none; position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 5; width: 240px;
-  padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0,0,0,.16); font-size: 12px; color: var(--muted); }
-.uso .tip.esq { left: 0; transform: none; }
-.uso .tip.dir { left: auto; right: 0; transform: none; }
-.uso .tip .tip-dia { margin: 0 0 6px; display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--text); }
-.uso .tip ul { list-style: none; margin: 0; padding: 0; }
-.uso .tip li { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
-.uso .tip li i { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; background: var(--cor); }
-.uso .tip li b { margin-left: auto; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
-.uso .tip .tip-int { padding: 0 0 4px 14px; font-size: 11px; line-height: 1.4; display: block; }
-.tr-dia:hover .tip, .tr-dia:focus .tip, .gl-dia:hover .tip, .gl-dia:focus .tip { display: block; }
-
-/* rotina de trabalho: eixo = hora do dia (manhã em cima), 3 colunas por dia */
-.tr-legenda { margin-top: 10px; }
-.tr-scroll { overflow-x: auto; margin: 12px -4px 0; padding: 0 4px; }
-.tr-graf { position: relative; height: 320px; min-width: 560px; padding-left: 32px; margin-top: 4px; }
-.tr-area { position: absolute; left: 32px; right: 0; top: 0; bottom: 34px; pointer-events: none; }
-.tr-faixa { position: absolute; left: 0; right: 0; background: color-mix(in srgb, var(--border) 45%, transparent); }
-.tr-dias { position: relative; display: flex; gap: 6px; height: 100%; }
-.tr-dia { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; outline: none; border-radius: 6px; }
-.tr-cols { position: relative; height: calc(100% - 34px); display: flex; gap: 2px; justify-content: center; }
-.tr-col { position: relative; flex: 0 1 8px; }
-.tr-col span { position: absolute; left: 0; right: 0; border-radius: 3px; background: var(--cor); min-height: 2px; }
-.tr-dia:hover .tr-cols, .tr-dia:focus .tr-cols { background: color-mix(in srgb, var(--text) 6%, transparent); border-radius: 4px; }
-.tr-dia .n { height: 34px; padding-top: 5px; font-size: 11px; line-height: 1.25; text-align: center; color: var(--muted); }
-.tr-dia.hoje .n, .tr-dia:hover .n, .tr-dia:focus .n { color: var(--text); font-weight: 700; }
-
-/* horas por jogo: linhas (SVG) + colunas de hover com pontos */
-.gl-graf { position: relative; height: 240px; margin: 16px 0 6px; padding-left: 32px; }
-.gl-grade { position: absolute; left: 32px; right: 0; top: 0; bottom: 20px; pointer-events: none; }
-.gl-svg { position: absolute; left: 32px; top: 0; width: calc(100% - 32px); height: calc(100% - 20px); overflow: visible; }
-.gl-svg polyline { fill: none; stroke: var(--cor); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.gl-svg .gl-out { stroke-dasharray: 4 3; }
-.gl-dias { position: relative; display: flex; height: 100%; }
-.gl-dia { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; outline: none; }
-.gl-pontos { position: relative; height: calc(100% - 20px); }
-.gl-pontos i { display: none; position: absolute; left: 50%; width: 9px; height: 9px; margin: 0 0 -4.5px -4.5px; border-radius: 50%; background: var(--cor); box-shadow: 0 0 0 2px var(--surface); }
-.gl-dia:hover .gl-pontos, .gl-dia:focus .gl-pontos { background: linear-gradient(var(--border), var(--border)) center / 1px 100% no-repeat; }
-.gl-dia:hover .gl-pontos i, .gl-dia:focus .gl-pontos i { display: block; }
-.gl-dia .n { height: 20px; padding-top: 5px; font-size: 11px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
-.gl-dia:hover .n, .gl-dia:focus .n { color: var(--text); font-weight: 700; }
-@media (max-width: 640px) { .gl-dia .n:not(.sempre) { visibility: hidden; } }
+/* dia a dia: linhas de 0h a 24h, agrupadas por semana */
+.dd-legenda { margin-top: 10px; }
+.dd-scroll { overflow-x: auto; margin: 14px -4px 4px; padding: 0 4px; }
+.dd { min-width: 720px; --rot: 70px; --tot: 92px; }
+.dd-cab, .dd-dia, .dd-semana { display: grid; grid-template-columns: var(--rot) 1fr var(--tot) var(--tot); align-items: center; column-gap: 10px; }
+.dd-cab { height: 26px; border-bottom: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+.dd-cab > span:nth-child(n+3) { text-align: right; }
+.dd-eixo { position: relative; height: 100%; }
+.dd-eixo span { position: absolute; bottom: 6px; transform: translateX(-50%); font-variant-numeric: tabular-nums; }
+.dd-eixo span:first-child { transform: none; }
+.dd-eixo span:last-child { transform: translateX(-100%); }
+.dd-semana { height: 30px; margin-top: 8px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.dd-semana span { grid-column: 1 / 3; }
+.dd-semana b { text-align: right; font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--text); }
+.dd-dia { height: 28px; border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+.dd-dia.folga { background: color-mix(in srgb, var(--border) 35%, transparent); }
+.dd-dia.futuro { opacity: .35; }
+.dd-dia:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.dd-rot { display: flex; gap: 6px; align-items: baseline; padding-left: 8px; font-size: 12px; color: var(--muted); }
+.dd-rot span { width: 26px; }
+.dd-rot b { font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
+.dd-dia.hoje .dd-rot b { color: var(--c1); }
+.dd-trilha { position: relative; height: 100%; }
+.dd-trilha > i { position: absolute; top: 0; bottom: 0; width: 1px; background: color-mix(in srgb, var(--border) 70%, transparent); }
+.dd-servico { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--c1) 8%, transparent); }
+.dd-feriado { position: absolute; left: 6px; top: 7px; font-size: 11px; color: var(--muted); }
+.dd-cima, .dd-baixo { position: absolute; left: 0; right: 0; height: 8px; }
+.dd-cima { top: 5px; }
+.dd-baixo { top: 15px; }
+.db { position: absolute; top: 0; height: 8px; border-radius: 2px; background: var(--cor); outline: none; }
+.db::before { content: ""; position: absolute; inset: -4px -2px; }  /* alvo do mouse maior que o bloco */
+.db em { display: none; position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 5; white-space: nowrap; font-style: normal; font-size: 12px; font-weight: 600; color: var(--text);
+  padding: 6px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 6px 18px rgba(0,0,0,.16); }
+.db.fim em { left: auto; right: 0; }
+.db:hover em, .db:focus em { display: block; }
+.db:hover, .db:focus { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--cor); z-index: 4; }
+.dd-tot { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 12px; }
+.dd-trilho { position: relative; width: 38px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--border) 70%, transparent); overflow: hidden; }
+.dd-trilho i { position: absolute; right: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--cor); }
+.dd-tot b { width: 40px; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text); }
 .uso .legenda i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .uso .legenda b { color: var(--text); font-weight: 600; }
 .uso-jogos { list-style: none; margin: 12px 0 0; padding: 0; }

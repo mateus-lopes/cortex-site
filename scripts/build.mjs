@@ -721,82 +721,61 @@ function saudeMental(dias, hoje, iso, mais) {
   </section>`;
 }
 
-// ---------- Rotina de trabalho: por dia útil (seg-qui), colunas lado a lado com os blocos de horário ----------
-const FERIADOS_USO = new Set(['2026-11-02', '2026-11-20', '2026-12-25', '2027-01-01']); // igual a FERIADOS em uso_pc.py
-const SERIES_TRABALHO = [['trabalho', 'Terminal (TS)', 'tr-ts'], ['teams', 'Teams', 'tr-teams'], ['lazer', 'Jogo/YouTube', 'tr-lazer']];
-const hm = (m) => `${Math.floor(m / 60)}:${pad(m % 60)}`;
+// ---------- Dia a dia: cada dia é uma linha de 0h a 24h (trabalho em cima, jogo/YouTube embaixo), agrupada por semana ----------
+const FERIADOS_USO = { '2026-11-02': 'Finados', '2026-11-20': 'Consciência Negra', '2026-12-25': 'Natal', '2027-01-01': 'Ano-novo' }; // igual a FERIADOS em uso_pc.py
+const hm = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 const lerBlocos = (s) => (s ? String(s).split(' ').map((p) => p.split('-').map((t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; })) : []);
+const duracao = (bs) => bs.reduce((t, [a, z]) => t + z - a, 0);
+const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
-function rotinaTrabalho(dias, doMes, hojeIso, D, dataCurta) {
-  const uteis = doMes.filter((s) => s <= hojeIso && D(s).getUTCDay() >= 1 && D(s).getUTCDay() <= 4 && !FERIADOS_USO.has(s));
-  if (!uteis.length) return '<p class="sub">Sem dias úteis ainda.</p>';
-  const blocosDe = (s) => Object.fromEntries(SERIES_TRABALHO.map(([k]) => [k, lerBlocos(dias.get(s)?.blocos?.[k])]));
-  const todos = uteis.flatMap((s) => Object.values(blocosDe(s)).flat());
-  const lo = Math.min(8 * 60, ...todos.map(([a]) => Math.floor(a / 60) * 60));
-  const hi = Math.min(24 * 60, Math.max(18 * 60, ...todos.map(([, b]) => Math.ceil(b / 60) * 60)));
-  const y = (m) => (100 * (m - lo) / (hi - lo)).toFixed(2);
-  const passo = hi - lo > 12 * 60 ? 120 : 60;
-  const grade = Array.from({ length: Math.floor((hi - lo) / passo) + 1 }, (_, i) => lo + i * passo)
-    .map((m) => `<div class="g" style="top:${y(m)}%"><span>${m / 60}h</span></div>`).join('');
-  const faixa = `<div class="tr-faixa" style="top:${y(8 * 60)}%;height:${(y(18 * 60) - y(8 * 60)).toFixed(2)}%"></div>`;
-  const grupos = uteis.map((s, i) => {
-    const b = blocosDe(s), dt = D(s);
-    const cols = SERIES_TRABALHO.map(([k, , cls]) => `<div class="tr-col">${b[k].map(([a, z]) =>
-      `<span class="${cls}" style="top:${y(a)}%;height:${Math.max(0.6, y(z) - y(a)).toFixed(2)}%"></span>`).join('')}</div>`).join('');
-    const linhas = SERIES_TRABALHO.map(([k, nome, cls]) => {
-      const tot = b[k].reduce((t, [a, z]) => t + z - a, 0);
-      return `<li><i class="${cls}"></i><span>${nome}</span><b>${tot ? horas(tot) : '—'}</b></li>${tot ? `<li class="tip-int">${b[k].map(([a, z]) => `${hm(a)}–${hm(z)}`).join(', ')}</li>` : ''}`;
-    }).join('');
-    const pos = i < 3 ? ' esq' : i > uteis.length - 4 ? ' dir' : '';
-    return `<div class="tr-dia${s === hojeIso ? ' hoje' : ''}" tabindex="0" aria-label="${DIAS_SEM[dt.getUTCDay()]} ${dataCurta(s)}">
-      <div class="tr-cols">${cols}</div>
-      <div class="tip${pos}" role="tooltip"><p class="tip-dia">${DIAS_SEM[dt.getUTCDay()]}, ${dataCurta(s)}</p><ul>${linhas}</ul></div>
-      <span class="n">${DIAS_SEM[dt.getUTCDay()]}<br>${s.slice(8)}</span>
-    </div>`;
+function diaADia(dias, doMes, hojeIso, D) {
+  const pct = (m) => (100 * m / 1440).toFixed(3);
+  const bloco = (a, z, cls, rotulo) => `<span class="db ${cls}${a > 1000 ? ' fim' : ''}" style="left:${pct(a)}%;width:${Math.max(0.3, (100 * (z - a) / 1440)).toFixed(3)}%" tabindex="0"><em>${escapeHtml(rotulo)} · ${hm(a)}–${hm(z)}</em></span>`;
+  const grade = Array.from({ length: 11 }, (_, i) => `<i style="left:${pct((i + 1) * 120)}%"></i>`).join('');
+  const linhas = doMes.map((s) => {
+    const d = dias.get(s), b = d?.blocos ?? {}, dt = D(s), dow = dt.getUTCDay(), futuro = s > hojeIso;
+    const feriado = FERIADOS_USO[s];
+    const folga = dow === 0 || dow === 6 || feriado;
+    const fimServico = folga ? 0 : dow === 5 ? 12 * 60 : 18 * 60; // sexta só até 12h
+    const trab = lerBlocos(b.trabalho), teams = lerBlocos(b.teams), yt = lerBlocos(b.youtube);
+    const jogos = Object.entries(b.jogos ?? {}).map(([nome, txt]) => [nome, lerBlocos(txt)]);
+    const minTrab = duracao(trab) + duracao(teams);
+    const minJogo = jogos.reduce((t, [, bs]) => t + duracao(bs), 0) + duracao(yt);
+    const cima = [...trab.map(([a, z]) => bloco(a, z, 'tr-ts', 'Terminal (TS)')), ...teams.map(([a, z]) => bloco(a, z, 'tr-teams', 'Teams'))].join('');
+    const baixo = [...jogos.flatMap(([nome, bs]) => bs.map(([a, z]) => bloco(a, z, 'tr-lazer', nome))), ...yt.map(([a, z]) => bloco(a, z, 'tr-lazer', 'YouTube'))].join('');
+    const barra = (m, cls) => `<span class="dd-tot"><span class="dd-trilho"><i class="${cls}" style="width:${Math.min(100, 100 * m / 600).toFixed(1)}%"></i></span><b>${m ? horas(m) : '—'}</b></span>`;
+    return {
+      s, dow, minTrab, minJogo,
+      html: `<div class="dd-dia${folga ? ' folga' : ''}${futuro ? ' futuro' : ''}${s === hojeIso ? ' hoje' : ''}">
+        <span class="dd-rot"><span>${DIAS_SEM[dow]}</span><b>${s.slice(8)}</b></span>
+        <div class="dd-trilha">
+          ${fimServico ? `<div class="dd-servico" style="left:${pct(480)}%;width:${pct(fimServico - 480)}%"></div>` : ''}
+          ${grade}${feriado ? `<span class="dd-feriado">${feriado}</span>` : ''}
+          <div class="dd-cima">${cima}</div><div class="dd-baixo">${baixo}</div>
+        </div>
+        ${barra(minTrab, 'tr-ts')}${barra(minJogo, 'tr-lazer')}
+      </div>`,
+    };
+  });
+  // semanas começando na segunda
+  const semanas = [];
+  for (const l of linhas) {
+    if (!semanas.length || l.dow === 1) semanas.push([]);
+    semanas.at(-1).push(l);
+  }
+  const corpo = semanas.map((sem) => {
+    const [a, z] = [sem[0].s, sem.at(-1).s];
+    const mes = MESES_CURTOS[Number(a.slice(5, 7)) - 1];
+    const rotulo = a === z ? `Dia ${Number(a.slice(8))} ${mes}` : `Semana ${Number(a.slice(8))}–${Number(z.slice(8))} ${mes}`;
+    const t = sem.reduce((x, l) => x + l.minTrab, 0), j = sem.reduce((x, l) => x + l.minJogo, 0);
+    return `<div class="dd-semana"><span>${rotulo}</span><b class="c-trab">${t ? horas(t) : '—'}</b><b class="c-jogo">${j ? horas(j) : '—'}</b></div>${sem.map((l) => l.html).join('')}`;
   }).join('');
-  const legenda = SERIES_TRABALHO.map(([, nome, cls]) => `<span><i class="${cls}"></i>${nome}</span>`).join('');
-  return `<div class="legenda tr-legenda">${legenda}</div>
-    <div class="tr-scroll"><div class="tr-graf"><div class="tr-area">${faixa}${grade}</div><div class="tr-dias">${grupos}</div></div></div>`;
-}
-
-// ---------- Horas por jogo: linha por jogo (os 3 maiores do mês + Outros), todos os dias ----------
-const CORES_JOGO = ['gl-1', 'gl-2', 'gl-3', 'gl-out'];
-function jogosPorDia(dias, doMes, hojeIso, D, dataCurta) {
-  const total = {};
-  for (const s of doMes) for (const [j, m] of Object.entries(dias.get(s)?.['por-jogo'] ?? {})) total[j] = (total[j] ?? 0) + m;
-  const ordem = Object.entries(total).sort((a, b) => b[1] - a[1]).map(([j]) => j);
-  if (!ordem.length) return '<p class="sub">Nenhum jogo no mês.</p>';
-  const top = ordem.slice(0, 3), resto = ordem.slice(3);
-  const series = [...top.map((j) => ({ nome: j, jogos: [j] })), ...(resto.length ? [{ nome: 'Outros', jogos: resto }] : [])]
-    .map((s, i) => ({ ...s, cls: CORES_JOGO[top.length < 3 && s.nome === 'Outros' ? 3 : i] }));
-  const ate = doMes.filter((s) => s <= hojeIso);
-  const valor = (s, serie) => serie.jogos.reduce((t, j) => t + (dias.get(s)?.['por-jogo']?.[j] ?? 0), 0);
-  const maior = Math.max(60, ...ate.flatMap((s) => series.map((se) => valor(s, se))));
-  const passo = maior <= 240 ? 60 : 120;
-  const teto = Math.ceil(maior / passo) * passo;
-  const x = (i) => ((i + 0.5) * 100 / doMes.length).toFixed(2);
-  const yb = (m) => (100 - 100 * m / teto).toFixed(2);
-  const grade = Array.from({ length: teto / passo + 1 }, (_, i) => i * passo)
-    .map((m) => `<div class="g" style="bottom:${(100 * m / teto).toFixed(2)}%"><span>${m / 60}h</span></div>`).join('');
-  const linhas = series.map((se) => `<polyline class="${se.cls}" points="${ate.map((s, i) => `${x(i)},${yb(valor(s, se))}`).join(' ')}"/>`).join('');
-  const colunas = doMes.map((s, i) => {
-    const n = Number(s.slice(8)), dt = D(s), futuro = s > hojeIso;
-    const vals = series.map((se) => ({ ...se, v: valor(s, se) }));
-    const tot = vals.reduce((t, v) => t + v.v, 0);
-    const pontos = futuro ? '' : vals.map((v) => `<i class="${v.cls}" style="bottom:${(100 * v.v / teto).toFixed(2)}%"></i>`).join('');
-    const detalhe = vals.filter((v) => v.v).map((v) => `<li><i class="${v.cls}"></i><span>${escapeHtml(v.nome)}</span><b>${horas(v.v)}</b></li>`).join('');
-    const pos = i < 4 ? ' esq' : i > doMes.length - 5 ? ' dir' : '';
-    const dica = futuro ? '' : `<div class="tip${pos}" role="tooltip"><p class="tip-dia">${DIAS_SEM[dt.getUTCDay()]}, ${dataCurta(s)}<b>${tot ? horas(tot) : 'sem jogo'}</b></p>${detalhe ? `<ul>${detalhe}</ul>` : ''}</div>`;
-    return `<div class="gl-dia${futuro ? ' futuro' : ''}"${futuro ? '' : ' tabindex="0"'} aria-label="${DIAS_SEM[dt.getUTCDay()]} ${n}: ${horas(tot)}">
-      <div class="gl-pontos">${pontos}</div>${dica}<span class="n${n === 1 || n % 5 === 0 || s === hojeIso ? ' sempre' : ''}">${n}</span></div>`;
-  }).join('');
-  const legenda = series.map((se) => `<span><i class="${se.cls}"></i>${escapeHtml(se.nome)} <b>${horas(se.jogos.reduce((t, j) => t + total[j], 0))}</b></span>`).join('');
-  return `<div class="legenda">${legenda}</div>
-    <div class="gl-graf">
-      <div class="uso-grade gl-grade">${grade}</div>
-      <svg class="gl-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${linhas}</svg>
-      <div class="gl-dias">${colunas}</div>
-    </div>`;
+  const eixo = Array.from({ length: 13 }, (_, i) => `<span style="left:${pct(i * 120)}%">${i * 2}h</span>`).join('');
+  return `<div class="legenda dd-legenda"><span><i class="tr-ts"></i>Terminal (TS)</span><span><i class="tr-teams"></i>Teams</span><span><i class="tr-lazer"></i>Jogo / YouTube</span></div>
+    <div class="dd-scroll"><div class="dd">
+      <div class="dd-cab"><span></span><div class="dd-eixo">${eixo}</div><span>Trabalho</span><span>Jogo</span></div>
+      ${corpo}
+    </div></div>`;
 }
 
 function usoPage(nota) {
@@ -835,8 +814,7 @@ function usoPage(nota) {
   const mes = doMes.map((s) => dias.get(s)).filter(Boolean);
   const nomeMes = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][Number(ym.slice(5)) - 1];
   const decorridos = Number(hojeIso.slice(8));
-  const graficoTrabalho = rotinaTrabalho(dias, doMes, hojeIso, D, dataCurta);
-  const graficoJogos = jogosPorDia(dias, doMes, hojeIso, D, dataCurta);
+  const grafico = diaADia(dias, doMes, hojeIso, D);
 
   // jogos no mês
   const porJogo = {};
@@ -859,14 +837,11 @@ function usoPage(nota) {
   ${head(`${dataCurta(hojeIso)}${hora ? `, atualizado às ${hora}` : ''}`)}
   ${saudeMental(dias, hoje, iso, mais)}
   <section class="uso-tiles">${tiles}</section>
-  <section class="card-w" aria-labelledby="tr-titulo">
-    <p class="lbl" id="tr-titulo">Rotina de trabalho em ${nomeMes} · seg a qui</p>
-    ${graficoTrabalho}
-    <p class="sub">Faixa clara = horário de serviço (8h–18h). Terminal pelas conversas do Claude nas pastas da TS; jogo pelo tempo com o jogo aberto (Steam); Teams e YouTube só desde ${inicioColeta ? dataCurta(inicioColeta) : 'o início da coleta'}.</p>
-  </section>
-  <section class="card-w" aria-labelledby="gl-titulo">
-    <p class="lbl" id="gl-titulo">Horas por jogo em ${nomeMes}</p>
-    ${graficoJogos}
+  <section class="card-w" aria-labelledby="dd-titulo">
+    <p class="lbl" id="dd-titulo">${nomeMes[0].toUpperCase() + nomeMes.slice(1)}, dia a dia</p>
+    <p class="sub">Cada linha é um dia. Em cima, trabalho; embaixo, jogo e YouTube. A faixa clara é o horário de serviço (seg–qui 8h–18h, sex 8h–12h). Passe o mouse num bloco para ver o horário.</p>
+    ${grafico}
+    <p class="sub">Fins de semana e feriados com fundo cinza. Barras à direita: total do dia (escala até 10h). Terminal pelas conversas do Claude nas pastas da TS; jogos pelo tempo com o jogo aberto (Steam); Teams e YouTube só desde ${inicioColeta ? dataCurta(inicioColeta) : 'o início da coleta'}.</p>
   </section>
   <section class="uso-dupla">
     <div class="card-w">
