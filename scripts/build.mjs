@@ -784,8 +784,20 @@ function usoPage(nota) {
   const head = (sub) => `<header class="inicio-head"><h1>Uso do PC</h1>${sub ? `<p>${sub}</p>` : ''}</header>`;
   if (!nota?.data?.dias?.length) return `<div class="uso">${head()}<p>Sem dados ainda.</p></div>`;
   const dias = new Map(nota.data.dias.map((d) => [String(d.data), d]));
-  // jogos = tempo com o jogo aberto (Steam), o mesmo do gráfico de horas por jogo
-  for (const d of dias.values()) if (d['por-jogo']) d.jogos = Object.values(d['por-jogo']).reduce((a, b) => a + b, 0);
+  // jogo com menos de 17 min no mês foi só uma olhada: sai dos dados daquele mês (totais, card e gráfico)
+  const chave = (d, j) => `${String(d.data).slice(0, 7)}|${j}`;
+  const noMes = {};
+  for (const d of dias.values()) for (const [j, m] of Object.entries(d['por-jogo'] ?? {})) noMes[chave(d, j)] = (noMes[chave(d, j)] ?? 0) + m;
+  for (const d of dias.values()) {
+    for (const j of Object.keys(d['por-jogo'] ?? {})) {
+      if (noMes[chave(d, j)] < 17) {
+        delete d['por-jogo'][j];
+        if (d.blocos?.jogos) delete d.blocos.jogos[j];
+      }
+    }
+    // jogos = tempo com o jogo aberto (Steam), o mesmo do gráfico dia a dia
+    if (d['por-jogo']) d.jogos = Object.values(d['por-jogo']).reduce((a, b) => a + b, 0);
+  }
   const [hojeIso, hora = ''] = String(nota.data.atualizado).split(' ');
   const D = (iso) => new Date(`${iso}T12:00:00Z`);
   const iso = (dt) => dt.toISOString().slice(0, 10);
