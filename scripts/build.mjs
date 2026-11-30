@@ -672,20 +672,14 @@ function horas(m) {
   return h ? `${h}h${r ? pad(r) : ''}` : `${r} min`;
 }
 
-// Card de saúde mental: sinais dos últimos 7 dias, cada um verde/amarelo/vermelho, e uma frase no estilo treinador
-// (fatos + um foco). Limites combinados com o Mateus em 30/11/2026.
+// Card de saúde mental: um nível em 5 cores (soma dos sinais dos últimos 7 dias) e, em "Detalhes", cada sinal com os
+// dias que o explicam. Limites combinados com o Mateus em 30/11/2026: [até aqui = dentro, até aqui = atenção, acima = passou].
 const SINAIS = [
-  // chave, rótulo, valor, [limite verde, limite amarelo], texto do fato, foco
-  { k: 'noites', rotulo: 'Noites depois da 00h', fmt: (v) => `${v}`, lim: [0, 1],
-    fato: (v) => `${v} ${v === 1 ? 'noite' : 'noites'} depois da meia-noite`, foco: 'desligar o PC até as 23h' },
-  { k: 'lazer', rotulo: 'Jogo/YouTube no expediente', fmt: horas, lim: [15, 120],
-    fato: (v) => `${horas(v)} de jogo e YouTube no expediente`, foco: 'jogo e YouTube só depois das 18h' },
-  { k: 'fora', rotulo: 'Trabalho fora das 8h–18h', fmt: horas, lim: [60, 180],
-    fato: (v) => `${horas(v)} de trabalho fora do horário`, foco: 'fechar o trabalho às 18h' },
-  { k: 'jogo2h', rotulo: 'Dias com jogo acima de 2h', fmt: (v) => `${v}`, lim: [1, 2],
-    fato: (v) => `${v} dias com mais de 2h de jogo`, foco: 'no máximo 2h de jogo por dia' },
-  { k: 'longas', rotulo: 'Sessões de 2h+ sem pausa', fmt: (v) => `${v}`, lim: [1, 2],
-    fato: (v) => `${v} sessões de mais de 2h sem pausa`, foco: 'levantar a cada 1h30' },
+  { k: 'noites', rotulo: 'Noites depois da 00h', fmt: (v) => `${v}`, lim: [0, 1] },
+  { k: 'lazer', rotulo: 'Jogo/YouTube no expediente', fmt: horas, lim: [15, 120] },
+  { k: 'fora', rotulo: 'Trabalho fora das 8h–18h', fmt: horas, lim: [60, 180] },
+  { k: 'jogo2h', rotulo: 'Dias com jogo acima de 2h', fmt: (v) => `${v}`, lim: [1, 2] },
+  { k: 'longas', rotulo: 'Sessões de 2h+ sem pausa', fmt: (v) => `${v}`, lim: [1, 2] },
 ];
 function saudeMental(dias, hoje, iso, mais) {
   const ult7 = Array.from({ length: 7 }, (_, i) => dias.get(iso(mais(hoje, i - 6)))).filter(Boolean);
@@ -697,18 +691,35 @@ function saudeMental(dias, hoje, iso, mais) {
     jogo2h: ult7.filter((d) => (Number(d.jogos) || 0) > 120).length,
     longas: soma('sessões-longas'),
   };
-  const nivel = (s) => (valores[s.k] <= s.lim[0] ? 'verde' : valores[s.k] <= s.lim[1] ? 'amarelo' : 'vermelho');
-  const avaliados = SINAIS.map((s) => ({ ...s, v: valores[s.k], n: nivel(s) }));
-  const ruins = [...avaliados.filter((s) => s.n === 'vermelho'), ...avaliados.filter((s) => s.n === 'amarelo')];
-  const frase = ruins.length
-    ? `${ruins.map((s) => s.fato(s.v)).join(', ').replace(/^./, (c) => c.toUpperCase())}. Foco desta semana: ${ruins[0].foco}.`
-    : 'Todos os sinais no verde. Mantém o ritmo.';
-  const geral = ruins.some((s) => s.n === 'vermelho') ? 'vermelho' : ruins.length ? 'amarelo' : 'verde';
-  const linhas = avaliados.map((s) => `<li class="s-${s.n}"><i aria-hidden="true"></i><span>${s.rotulo}</span><b>${s.fmt(s.v)}</b></li>`).join('');
-  return `<section class="card-w saude s-${geral}" aria-labelledby="saude-titulo">
-    <p class="lbl" id="saude-titulo">Saúde mental · últimos 7 dias</p>
-    <p class="frase">${escapeHtml(frase)}</p>
-    <ul class="sinais">${linhas}</ul>
+  // dias que explicam cada sinal (aparecem em "Detalhes")
+  const rotDia = (d) => { const dt = new Date(`${d.data}T12:00:00Z`); return `${DIAS_SEM[dt.getUTCDay()]} ${String(d.data).slice(8)}/${String(d.data).slice(5, 7)}`; };
+  const porDia = {
+    noites: ult7.filter((d) => d.noite).map((d) => `${rotDia(d)}: até ${d.noite}`),
+    lazer: ult7.filter((d) => d['lazer-expediente']).map((d) => `${rotDia(d)}: ${horas(d['lazer-expediente'])}`),
+    fora: ult7.filter((d) => d['trabalho-fora']).map((d) => `${rotDia(d)}: ${horas(d['trabalho-fora'])}`),
+    jogo2h: ult7.filter((d) => (Number(d.jogos) || 0) > 120).map((d) => `${rotDia(d)}: ${horas(d.jogos)}`),
+    longas: ult7.filter((d) => d['sessões-longas']).map((d) => `${rotDia(d)}: ${d['sessões-longas']}`),
+  };
+  // cada sinal: 0 (dentro), 1 (atenção), 2 (passou); a soma (0 a 10) vira um de 5 níveis
+  const pontos = (s) => (valores[s.k] <= s.lim[0] ? 0 : valores[s.k] <= s.lim[1] ? 1 : 2);
+  const avaliados = SINAIS.map((s) => ({ ...s, v: valores[s.k], p: pontos(s) }));
+  const total = avaliados.reduce((t, s) => t + s.p, 0);
+  const n = total === 0 ? 1 : total <= 2 ? 2 : total <= 4 ? 3 : total <= 6 ? 4 : 5;
+  const nome = ['Semana equilibrada', 'Uso leve', 'Uso moderado', 'Uso alto', 'Uso excessivo'][n - 1];
+  const medidor = [1, 2, 3, 4, 5].map((i) => `<i class="n${i}${i <= n ? ' on' : ''}"></i>`).join('');
+  const linhas = avaliados.map((s) => `<li class="n${[1, 3, 5][s.p]}">
+      <div class="sinal-topo"><i aria-hidden="true"></i><span>${s.rotulo}</span><b>${s.fmt(s.v)}</b></div>
+      <p>${porDia[s.k].length ? porDia[s.k].map(escapeHtml).join(' · ') : 'nenhum dia'}</p>
+    </li>`).join('');
+  return `<section class="card-w saude" aria-labelledby="saude-titulo">
+    <details>
+      <summary>
+        <span class="saude-txt"><span class="lbl" id="saude-titulo">Saúde mental · últimos 7 dias</span><span class="nivel n${n}">${nome}</span></span>
+        <span class="medidor" aria-hidden="true">${medidor}</span>
+        <span class="mais">Detalhes</span>
+      </summary>
+      <ul class="sinais">${linhas}</ul>
+    </details>
   </section>`;
 }
 
