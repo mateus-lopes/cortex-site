@@ -419,10 +419,10 @@ a.card:hover { border-color: var(--accent); }
 .seg-outros { background: var(--muted); }
 .uso-barras { display: flex; align-items: flex-end; gap: 3px; height: 180px; margin: 16px 0 8px; }
 .uso-barras .dia { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; }
-.uso-barras .pilha { flex: 1; display: flex; flex-direction: column-reverse; border-radius: 4px 4px 0 0; overflow: hidden; background: color-mix(in srgb, var(--border) 45%, transparent); }
-.uso-barras .pilha span { display: block; flex-shrink: 0; }
-.uso-barras .so-jogos .pilha span { opacity: .55; }
-.uso-barras .futuro .pilha { background: transparent; }
+.uso-barras .uso-pilha { flex: 1; display: flex; flex-direction: column-reverse; border-radius: 4px 4px 0 0; overflow: hidden; background: color-mix(in srgb, var(--border) 45%, transparent); }
+.uso-barras .uso-pilha span { display: block; flex-shrink: 0; }
+.uso-barras .so-jogos .uso-pilha span { opacity: .55; }
+.uso-barras .futuro .uso-pilha { background: transparent; }
 .uso-barras .n { height: 16px; padding-top: 3px; font-size: 10px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
 .uso-barras .hoje .n { color: var(--text); font-weight: 700; }
 .uso .legenda i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }

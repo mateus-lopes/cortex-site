@@ -714,7 +714,7 @@ function usoPage(nota) {
     const dica = d ? `${DIAS_SEM[dt.getUTCDay()]} ${n}: ${horas(total(d))}${d.fonte === 'steam' ? ' (só jogos)' : ''}` : `${DIAS_SEM[dt.getUTCDay()]} ${n}`;
     const rotulo = n === 1 || n % 5 === 0 || s === hojeIso ? n : '';
     return `<div class="dia${futuro ? ' futuro' : ''}${s === hojeIso ? ' hoje' : ''}${d?.fonte === 'steam' ? ' so-jogos' : ''}" title="${escapeHtml(dica)}">
-      <div class="pilha">${partes}</div><span class="n">${rotulo}</span></div>`;
+      <div class="uso-pilha">${partes}</div><span class="n">${rotulo}</span></div>`;
   }).join('');
   const mes = doMes.map((s) => dias.get(s)).filter(Boolean);
   const legenda = CAT_USO.map(([k, nome]) => `<span><i class="seg-${k}"></i>${nome} <b>${horas(soma(mes, k))}</b></span>`).join('');
