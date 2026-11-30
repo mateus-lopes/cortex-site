@@ -676,8 +676,8 @@ function horas(m) {
 // dias que o explicam. Limites combinados com o Mateus em 30/11/2026: [até aqui = dentro, até aqui = atenção, acima = passou].
 const SINAIS = [
   { k: 'noites', rotulo: 'Noites depois da 00h', fmt: (v) => `${v}`, lim: [0, 1] },
-  { k: 'lazer', rotulo: 'Jogo/YouTube no expediente', fmt: horas, lim: [15, 120] },
-  { k: 'fora', rotulo: 'Trabalho fora das 8h–18h', fmt: horas, lim: [60, 180] },
+  { k: 'lazer', rotulo: 'Dias com 2h+ de jogo/YouTube no expediente', fmt: (v) => `${v}`, lim: [0, 0] }, // 1 dia já é vermelho
+  { k: 'fora', rotulo: 'Trabalho fora do horário', fmt: horas, lim: [60, 180] },
   { k: 'jogo2h', rotulo: 'Dias com jogo acima de 2h', fmt: (v) => `${v}`, lim: [1, 2] },
   { k: 'longas', rotulo: 'Sessões de 2h+ sem pausa', fmt: (v) => `${v}`, lim: [1, 2] },
 ];
@@ -686,7 +686,7 @@ function saudeMental(dias, hoje, iso, mais) {
   const soma = (k) => ult7.reduce((s, d) => s + (Number(d[k]) || 0), 0);
   const valores = {
     noites: ult7.filter((d) => d.noite).length,
-    lazer: soma('lazer-expediente'),
+    lazer: ult7.filter((d) => (Number(d['lazer-expediente']) || 0) > 120).length,
     fora: soma('trabalho-fora'),
     jogo2h: ult7.filter((d) => (Number(d.jogos) || 0) > 120).length,
     longas: soma('sessões-longas'),
@@ -695,7 +695,7 @@ function saudeMental(dias, hoje, iso, mais) {
   const rotDia = (d) => { const dt = new Date(`${d.data}T12:00:00Z`); return `${DIAS_SEM[dt.getUTCDay()]} ${String(d.data).slice(8)}/${String(d.data).slice(5, 7)}`; };
   const porDia = {
     noites: ult7.filter((d) => d.noite).map((d) => `${rotDia(d)}: até ${d.noite}`),
-    lazer: ult7.filter((d) => d['lazer-expediente']).map((d) => `${rotDia(d)}: ${horas(d['lazer-expediente'])}`),
+    lazer: ult7.filter((d) => d['lazer-expediente']).map((d) => `${rotDia(d)}: ${horas(d['lazer-expediente'])}${d['lazer-expediente'] > 120 ? ' ⚠' : ''}`),
     fora: ult7.filter((d) => d['trabalho-fora']).map((d) => `${rotDia(d)}: ${horas(d['trabalho-fora'])}`),
     jogo2h: ult7.filter((d) => (Number(d.jogos) || 0) > 120).map((d) => `${rotDia(d)}: ${horas(d.jogos)}`),
     longas: ult7.filter((d) => d['sessões-longas']).map((d) => `${rotDia(d)}: ${d['sessões-longas']}`),
