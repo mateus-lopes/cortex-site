@@ -755,14 +755,15 @@ function usoPage(nota) {
   // barras do mês
   const ym = hojeIso.slice(0, 7);
   const doMes = Array.from({ length: lastDay(ym) }, (_, i) => `${ym}-${pad(i + 1)}`);
-  const total = (d) => (d ? (d.fonte !== undefined ? Number(d.jogos) || 0 : Number(d.ativo) || 0) : 0);
+  // dia histórico não tem `ativo`: soma o que se sabe (terminal + jogos)
+  const total = (d) => (d ? (d.fonte !== undefined ? CAT_USO.reduce((s, [k]) => s + (Number(d[k]) || 0), 0) : Number(d.ativo) || 0) : 0);
   const maximo = Math.max(60, ...doMes.map((s) => total(dias.get(s))));
   const barras = doMes.map((s) => {
     const d = dias.get(s), n = Number(s.slice(8)), dt = D(s);
     const futuro = s > hojeIso;
     const partes = d ? CAT_USO.filter(([k]) => d[k]).map(([k, nome]) =>
       `<span class="seg-${k}" style="height:${(100 * d[k] / maximo).toFixed(1)}%" title="${nome}: ${horas(d[k])}"></span>`).join('') : '';
-    const dica = d ? `${DIAS_SEM[dt.getUTCDay()]} ${n}: ${horas(total(d))}${d.fonte !== undefined ? ' (só jogos)' : ''}` : `${DIAS_SEM[dt.getUTCDay()]} ${n}`;
+    const dica = d ? `${DIAS_SEM[dt.getUTCDay()]} ${n}: ${horas(total(d))}${d.fonte !== undefined ? ' (só terminal e jogos)' : ''}` : `${DIAS_SEM[dt.getUTCDay()]} ${n}`;
     const rotulo = n === 1 || n % 5 === 0 || s === hojeIso ? n : '';
     return `<div class="dia${futuro ? ' futuro' : ''}${s === hojeIso ? ' hoje' : ''}${d?.fonte !== undefined ? ' so-jogos' : ''}" title="${escapeHtml(dica)}">
       <div class="uso-pilha">${partes}</div><span class="n">${rotulo}</span></div>`;
@@ -797,7 +798,7 @@ function usoPage(nota) {
     <p class="lbl" id="uso-mes-titulo">Por dia em ${nomeMes}</p>
     <div class="uso-barras">${barras}</div>
     <div class="legenda">${legenda}</div>
-    <p class="sub">Tempo ativo no PC. Dias antes de ${inicioColeta ? dataCurta(inicioColeta) : 'a coleta começar'} mostram só jogos, pelo log da Steam (tempo com o jogo aberto).</p>
+    <p class="sub">Tempo ativo no PC. Dias antes de ${inicioColeta ? dataCurta(inicioColeta) : 'a coleta começar'} mostram só terminal (pelas conversas do Claude) e jogos (pelo log da Steam, tempo com o jogo aberto); navegador e YouTube só a partir da coleta.</p>
   </section>
   <section class="uso-dupla">
     <div class="card-w">
