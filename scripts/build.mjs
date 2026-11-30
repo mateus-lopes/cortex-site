@@ -263,7 +263,7 @@ function propsBlock(data) {
 // ---------- templates ----------
 
 function layout({ title, content, assets, current }) {
-  const nav = [['Início', '/'], ...SECTIONS.map((s) => [s, `/${slugify(s)}/`])]
+  const nav = [['Início', '/'], ['Uso do PC', '/uso/'], ...SECTIONS.map((s) => [s, `/${slugify(s)}/`])]
     .map(([label, href]) => `<a href="${href}"${label === current ? ' aria-current="page"' : ''}>${label}</a>`).join('');
   return `<!doctype html>
 <html lang="pt-BR">
@@ -660,6 +660,108 @@ function homePage(notes) {
 <script type="application/json" id="dados-inicio">${dados}</script>`;
 }
 
+// ---------- Uso do PC ----------
+// Lê Sistema/Uso do PC.md (gerado por Sistema/Scripts/uso_pc.py). Tudo é calculado no build, com "hoje" = campo
+// `atualizado` da nota: o site só muda quando o script publica a nota de novo.
+const CAT_USO = [['terminal-ts', 'Terminal (TS)'], ['terminal-pessoal', 'Terminal (pessoal)'], ['navegador', 'Navegador'],
+  ['youtube', 'YouTube'], ['jogos', 'Jogos'], ['outros', 'Outros']];
+const DIAS_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+function horas(m) {
+  m = Math.round(m || 0);
+  const h = Math.floor(m / 60), r = m % 60;
+  return h ? `${h}h${r ? pad(r) : ''}` : `${r} min`;
+}
+
+function usoPage(nota) {
+  const head = (sub) => `<header class="inicio-head"><h1>Uso do PC</h1>${sub ? `<p>${sub}</p>` : ''}</header>`;
+  if (!nota?.data?.dias?.length) return `<div class="uso">${head()}<p>Sem dados ainda.</p></div>`;
+  const dias = new Map(nota.data.dias.map((d) => [String(d.data), d]));
+  const [hojeIso, hora = ''] = String(nota.data.atualizado).split(' ');
+  const D = (iso) => new Date(`${iso}T12:00:00Z`);
+  const iso = (dt) => dt.toISOString().slice(0, 10);
+  const mais = (dt, k) => new Date(dt.getTime() + k * 864e5);
+  const hoje = D(hojeIso);
+  const soma = (lista, k) => lista.reduce((s, d) => s + (Number(d?.[k]) || 0), 0);
+  const coletados = (lista) => lista.filter((d) => d.fonte !== 'steam');
+  const inicioColeta = [...dias.values()].find((d) => d.fonte !== 'steam')?.data;
+  const dataCurta = (s) => `${String(s).slice(8, 10)}/${String(s).slice(5, 7)}`;
+
+  // semanas de segunda a domingo
+  const seg = mais(hoje, -((hoje.getUTCDay() + 6) % 7));
+  const semana = (k) => Array.from({ length: 7 }, (_, i) => dias.get(iso(mais(seg, i + 7 * k)))).filter(Boolean);
+  const [sem, ant] = [semana(0), semana(-1)];
+  const hojeD = dias.get(hojeIso);
+  const tile = (lbl, v, sub) => `<div class="card-w"><p class="lbl">${lbl}</p><p class="v big">${v}</p>${sub ? `<p class="sub">${sub}</p>` : ''}</div>`;
+  const vsAnt = (k, lista) => (lista.length ? `semana passada: ${horas(soma(lista, k))}` : '');
+  const desde = inicioColeta && inicioColeta > iso(seg) ? `contando desde ${dataCurta(inicioColeta)}` : '';
+  const tiles = [
+    tile('Hoje no PC', hojeD && hojeD.fonte !== 'steam' ? horas(hojeD.ativo) : '—', hojeD?.início ? `das ${hojeD.início} às ${hojeD.fim}` : ''),
+    tile('Esta semana', horas(soma(coletados(sem), 'ativo')), desde || vsAnt('ativo', coletados(ant))),
+    tile('YouTube na semana', horas(soma(coletados(sem), 'youtube')), desde || vsAnt('youtube', coletados(ant))),
+    tile('Jogos na semana', horas(soma(sem, 'jogos')), vsAnt('jogos', ant)),
+  ].join('');
+
+  // barras do mês
+  const ym = hojeIso.slice(0, 7);
+  const doMes = Array.from({ length: lastDay(ym) }, (_, i) => `${ym}-${pad(i + 1)}`);
+  const total = (d) => (d ? (d.fonte === 'steam' ? Number(d.jogos) || 0 : Number(d.ativo) || 0) : 0);
+  const maximo = Math.max(60, ...doMes.map((s) => total(dias.get(s))));
+  const barras = doMes.map((s) => {
+    const d = dias.get(s), n = Number(s.slice(8)), dt = D(s);
+    const futuro = s > hojeIso;
+    const partes = d ? CAT_USO.filter(([k]) => d[k]).map(([k, nome]) =>
+      `<span class="seg-${k}" style="height:${(100 * d[k] / maximo).toFixed(1)}%" title="${nome}: ${horas(d[k])}"></span>`).join('') : '';
+    const dica = d ? `${DIAS_SEM[dt.getUTCDay()]} ${n}: ${horas(total(d))}${d.fonte === 'steam' ? ' (só jogos)' : ''}` : `${DIAS_SEM[dt.getUTCDay()]} ${n}`;
+    const rotulo = n === 1 || n % 5 === 0 || s === hojeIso ? n : '';
+    return `<div class="dia${futuro ? ' futuro' : ''}${s === hojeIso ? ' hoje' : ''}${d?.fonte === 'steam' ? ' so-jogos' : ''}" title="${escapeHtml(dica)}">
+      <div class="pilha">${partes}</div><span class="n">${rotulo}</span></div>`;
+  }).join('');
+  const mes = doMes.map((s) => dias.get(s)).filter(Boolean);
+  const legenda = CAT_USO.map(([k, nome]) => `<span><i class="seg-${k}"></i>${nome} <b>${horas(soma(mes, k))}</b></span>`).join('');
+  const nomeMes = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][Number(ym.slice(5)) - 1];
+  const decorridos = Number(hojeIso.slice(8));
+
+  // jogos no mês
+  const porJogo = {};
+  for (const d of mes) for (const [nome, m] of Object.entries(d['por-jogo'] ?? {})) porJogo[nome] = (porJogo[nome] ?? 0) + m;
+  const jogos = Object.entries(porJogo).sort((a, b) => b[1] - a[1]);
+  const maiorJogo = mes.reduce((a, d) => ((d.jogos ?? 0) > (a?.jogos ?? 0) ? d : a), null);
+  const diasJogando = mes.filter((d) => d.jogos).length;
+  const listaJogos = jogos.map(([nome, m]) => `<li><span>${escapeHtml(nome)}</span><span class="trilho"><i style="width:${(100 * m / jogos[0][1]).toFixed(1)}%"></i></span><b>${horas(m)}</b></li>`).join('');
+
+  // YouTube no mês (só dias coletados)
+  const yt = coletados(mes);
+  const maiorYt = yt.reduce((a, d) => ((d.youtube ?? 0) > (a?.youtube ?? 0) ? d : a), null);
+  const ytCorpo = yt.length
+    ? `<p class="v big">${horas(soma(yt, 'youtube'))}</p>
+       <p class="sub">média de ${horas(soma(yt, 'youtube') / yt.length)} por dia em ${yt.length} ${yt.length === 1 ? 'dia' : 'dias'} medidos${maiorYt?.youtube ? ` · maior dia: ${dataCurta(maiorYt.data)}, ${horas(maiorYt.youtube)}` : ''}</p>`
+    : `<p class="v big">—</p><p class="sub">${inicioColeta ? `contando desde ${dataCurta(inicioColeta)}` : 'começa a contar quando o coletor rodar'}</p>`;
+
+  return `
+<div class="uso">
+  ${head(`${dataCurta(hojeIso)}${hora ? `, atualizado às ${hora}` : ''}`)}
+  <section class="uso-tiles">${tiles}</section>
+  <section class="card-w uso-mes" aria-labelledby="uso-mes-titulo">
+    <p class="lbl" id="uso-mes-titulo">Por dia em ${nomeMes}</p>
+    <div class="uso-barras">${barras}</div>
+    <div class="legenda">${legenda}</div>
+    <p class="sub">Tempo ativo no PC. Dias antes de ${inicioColeta ? dataCurta(inicioColeta) : 'a coleta começar'} mostram só jogos, pelo log da Steam (tempo com o jogo aberto).</p>
+  </section>
+  <section class="uso-dupla">
+    <div class="card-w">
+      <p class="lbl">Jogos em ${nomeMes}</p>
+      <p class="v big">${horas(soma(mes, 'jogos'))}</p>
+      <p class="sub">média de ${horas(soma(mes, 'jogos') / decorridos)} por dia · jogou em ${diasJogando} de ${decorridos} dias${maiorJogo ? ` · maior dia: ${dataCurta(maiorJogo.data)}, ${horas(maiorJogo.jogos)}` : ''}</p>
+      ${listaJogos ? `<ul class="uso-jogos">${listaJogos}</ul>` : ''}
+    </div>
+    <div class="card-w">
+      <p class="lbl">YouTube em ${nomeMes}</p>
+      ${ytCorpo}
+    </div>
+  </section>
+</div>`;
+}
+
 const notFound = () => `<header class="note-header"><h1>Página não encontrada</h1></header><p><a href="/">← Início</a></p>`;
 
 // ---------- build ----------
@@ -712,6 +814,8 @@ async function build() {
 
   const pages = new Map();
   pages.set('/', layout({ title: '', current: 'Início', assets, content: homePage(notes) }));
+  const notaUso = notes.find((n) => n.section === 'Sistema' && n.name === 'Uso do PC');
+  pages.set('/uso/', layout({ title: 'Uso do PC', current: 'Uso do PC', assets, content: usoPage(notaUso) }));
   for (const s of SECTIONS) {
     if (indexes.has(s)) continue;
     const url = `/${slugify(s)}/`;

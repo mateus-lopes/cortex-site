@@ -402,3 +402,36 @@ a.card:hover { border-color: var(--accent); }
 .tier.tC { background: var(--border); color: var(--text); }
 @media (max-width: 900px) { .rank-card { contain: none; } .rank-lista { max-height: 300px; } }
 @media (max-width: 560px) { .rank-card { grid-template-columns: 1fr; } }
+
+/* ---------- Uso do PC ---------- */
+.uso { display: flex; flex-direction: column; gap: 14px; padding-top: 20px; }
+.uso .lbl { margin: 0; font-size: 13px; font-weight: 500; color: var(--muted); }
+.uso .v { margin: 6px 0 0; font-weight: 700; letter-spacing: -.02em; font-size: 19px; line-height: 1.25; }
+.uso .v.big { font-size: 26px; }
+.uso .sub { margin: 6px 0 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
+.uso-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.uso-dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.seg-terminal-ts { background: var(--c-info); }
+.seg-terminal-pessoal { background: var(--c-question); }
+.seg-navegador { background: var(--c-warning); }
+.seg-youtube { background: var(--c-danger); }
+.seg-jogos { background: var(--c-tip); }
+.seg-outros { background: var(--muted); }
+.uso-barras { display: flex; align-items: flex-end; gap: 3px; height: 180px; margin: 16px 0 8px; }
+.uso-barras .dia { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; }
+.uso-barras .pilha { flex: 1; display: flex; flex-direction: column-reverse; border-radius: 4px 4px 0 0; overflow: hidden; background: color-mix(in srgb, var(--border) 45%, transparent); }
+.uso-barras .pilha span { display: block; flex-shrink: 0; }
+.uso-barras .so-jogos .pilha span { opacity: .55; }
+.uso-barras .futuro .pilha { background: transparent; }
+.uso-barras .n { height: 16px; padding-top: 3px; font-size: 10px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+.uso-barras .hoje .n { color: var(--text); font-weight: 700; }
+.uso .legenda i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.uso .legenda b { color: var(--text); font-weight: 600; }
+.uso-jogos { list-style: none; margin: 12px 0 0; padding: 0; }
+.uso-jogos li { display: grid; grid-template-columns: minmax(0, 1.3fr) 1fr auto; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--border); font-size: 14px; }
+.uso-jogos li span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.uso-jogos .trilho { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.uso-jogos .trilho i { display: block; height: 100%; background: var(--c-tip); }
+.uso-jogos b { font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .uso-tiles { grid-template-columns: 1fr 1fr; } .uso-dupla { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .uso-barras { gap: 2px; height: 150px; } .uso .v.big { font-size: 22px; } }
