@@ -429,7 +429,7 @@ function homeData(notes) {
   const tokensNota = notes.find((n) => n.name === 'Uso de tokens')?.data ?? {};
   const tokens = {
     limite: Number(tokensNota['limite-pessoal'] ?? 30),
-    meses: [tokensNota['medições'] ?? []].flat().filter((m) => m?.origem === 'script' && m['mês'] && !m.parcial)
+    meses: [tokensNota['medições'] ?? []].flat().filter((m) => ['script', 'estimativa'].includes(m?.origem) && m['mês'] && !m.parcial)
       .map((m) => ({ mes: String(m['mês']), pct: Number(m['pct-pessoal']) })),
   };
 
