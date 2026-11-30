@@ -726,6 +726,8 @@ const FERIADOS_USO = { '2026-11-02': 'Finados', '2026-11-20': 'Consciência Negr
 const hm = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 const lerBlocos = (s) => (s ? String(s).split(' ').map((p) => p.split('-').map((t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; })) : []);
 const duracao = (bs) => bs.reduce((t, [a, z]) => t + z - a, 0);
+// cor por jogo (escolhida pelo Mateus); o resto fica cinza
+const corJogo = (nome) => (/counter-strike|aim ?lab/i.test(nome) ? 'j-laranja' : /lego/i.test(nome) ? 'j-azul' : /super auto pets/i.test(nome) ? 'j-verde' : 'j-cinza');
 const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
 function diaADia(dias, doMes, hojeIso, D) {
@@ -742,7 +744,7 @@ function diaADia(dias, doMes, hojeIso, D) {
     const minTrab = duracao(trab) + duracao(teams);
     const minJogo = jogos.reduce((t, [, bs]) => t + duracao(bs), 0) + duracao(yt);
     const cima = [...trab.map(([a, z]) => bloco(a, z, 'tr-ts', 'Terminal (TS)')), ...teams.map(([a, z]) => bloco(a, z, 'tr-teams', 'Teams'))].join('');
-    const baixo = [...jogos.flatMap(([nome, bs]) => bs.map(([a, z]) => bloco(a, z, 'tr-lazer', nome))), ...yt.map(([a, z]) => bloco(a, z, 'tr-lazer', 'YouTube'))].join('');
+    const baixo = [...jogos.flatMap(([nome, bs]) => bs.map(([a, z]) => bloco(a, z, corJogo(nome), nome))), ...yt.map(([a, z]) => bloco(a, z, 'j-yt', 'YouTube'))].join('');
     const barra = (m, cls) => `<span class="dd-tot"><span class="dd-trilho"><i class="${cls}" style="width:${Math.min(100, 100 * m / 600).toFixed(1)}%"></i></span><b>${m ? horas(m) : '—'}</b></span>`;
     return {
       s, dow, minTrab, minJogo,
@@ -771,7 +773,7 @@ function diaADia(dias, doMes, hojeIso, D) {
     return `<div class="dd-semana"><span>${rotulo}</span><b class="c-trab">${t ? horas(t) : '—'}</b><b class="c-jogo">${j ? horas(j) : '—'}</b></div>${sem.map((l) => l.html).join('')}`;
   }).join('');
   const eixo = Array.from({ length: 13 }, (_, i) => `<span style="left:${pct(i * 120)}%">${i * 2}h</span>`).join('');
-  return `<div class="legenda dd-legenda"><span><i class="tr-ts"></i>Terminal (TS)</span><span><i class="tr-teams"></i>Teams</span><span><i class="tr-lazer"></i>Jogo / YouTube</span></div>
+  return `<div class="legenda dd-legenda"><span><i class="tr-ts"></i>Terminal (TS)</span><span><i class="tr-teams"></i>Teams</span></div>
     <div class="dd-scroll"><div class="dd">
       <div class="dd-cab"><span></span><div class="dd-eixo">${eixo}</div><span>Trabalho</span><span>Jogo</span></div>
       ${corpo}
