@@ -757,17 +757,39 @@ function usoPage(nota) {
   const doMes = Array.from({ length: lastDay(ym) }, (_, i) => `${ym}-${pad(i + 1)}`);
   // dia histórico não tem `ativo`: soma o que se sabe (terminal + jogos)
   const total = (d) => (d ? (d.fonte !== undefined ? CAT_USO.reduce((s, [k]) => s + (Number(d[k]) || 0), 0) : Number(d.ativo) || 0) : 0);
-  const maximo = Math.max(60, ...doMes.map((s) => total(dias.get(s))));
-  const barras = doMes.map((s) => {
-    const d = dias.get(s), n = Number(s.slice(8)), dt = D(s);
-    const futuro = s > hojeIso;
-    const partes = d ? CAT_USO.filter(([k]) => d[k]).map(([k, nome]) =>
-      `<span class="seg-${k}" style="height:${(100 * d[k] / maximo).toFixed(1)}%" title="${nome}: ${horas(d[k])}"></span>`).join('') : '';
-    const dica = d ? `${DIAS_SEM[dt.getUTCDay()]} ${n}: ${horas(total(d))}${d.fonte !== undefined ? ' (só terminal e jogos)' : ''}` : `${DIAS_SEM[dt.getUTCDay()]} ${n}`;
-    const rotulo = n === 1 || n % 5 === 0 || s === hojeIso ? n : '';
-    return `<div class="dia${futuro ? ' futuro' : ''}${s === hojeIso ? ' hoje' : ''}${d?.fonte !== undefined ? ' so-jogos' : ''}" title="${escapeHtml(dica)}">
-      <div class="uso-pilha">${partes}</div><span class="n">${rotulo}</span></div>`;
+  // eixo em horas: passo de 1h, 2h ou 3h, conforme o maior dia
+  const maiorDia = Math.max(60, ...doMes.map((s) => total(dias.get(s))));
+  const passo = maiorDia <= 300 ? 60 : maiorDia <= 600 ? 120 : 180;
+  const teto = Math.ceil(maiorDia / passo) * passo;
+  const grade = Array.from({ length: teto / passo + 1 }, (_, i) => i * passo)
+    .map((m) => `<div class="g" style="bottom:${(100 * m / teto).toFixed(2)}%"><span>${m / 60}h</span></div>`).join('');
+  const comDados = doMes.filter((s) => s <= hojeIso && dias.get(s));
+  const media = comDados.length ? comDados.reduce((t, s) => t + total(dias.get(s)), 0) / Number(hojeIso.slice(8)) : 0;
+  const barras = doMes.map((s, i) => {
+    const d = dias.get(s), n = Number(s.slice(8)), dt = D(s), sem = DIAS_SEM[dt.getUTCDay()];
+    const futuro = s > hojeIso, fds = [0, 6].includes(dt.getUTCDay());
+    const tot = total(d);
+    const partes = d ? CAT_USO.filter(([k]) => d[k]).map(([k]) => `<span class="seg-${k}" style="flex-basis:${(100 * d[k] / teto).toFixed(2)}%"></span>`).join('') : '';
+    // dica: abre com o mouse ou com toque/foco; fica do lado de dentro nas pontas do gráfico
+    const linhasDica = d ? CAT_USO.filter(([k]) => d[k]).map(([k, nome]) => `<li><i class="seg-${k}"></i>${nome}<b>${horas(d[k])}</b></li>`).join('') : '';
+    const jogosDia = d?.['por-jogo'] ? Object.entries(d['por-jogo']).sort((a, b) => b[1] - a[1]).map(([j, m]) => `${escapeHtml(j)} ${horas(m)}`).join(' · ') : '';
+    const extras = [
+      d?.início && `das ${d.início} às ${d.fim}`,
+      d?.noite && `ativo até ${d.noite} da madrugada`,
+      d?.['trabalho-fora'] && `${horas(d['trabalho-fora'])} de trabalho fora do horário`,
+      d?.['lazer-expediente'] && `${horas(d['lazer-expediente'])} de jogo/YouTube no expediente`,
+    ].filter(Boolean).map((t) => `<p>${t}</p>`).join('');
+    const dica = futuro ? '' : `<div class="tip${i < 4 ? ' esq' : i > doMes.length - 5 ? ' dir' : ''}" role="tooltip">
+        <p class="tip-dia">${sem}, ${dataCurta(s)}<b>${d ? horas(tot) : 'sem uso'}</b></p>
+        ${linhasDica ? `<ul>${linhasDica}</ul>` : ''}
+        ${jogosDia ? `<p class="tip-jogos">${jogosDia}</p>` : ''}
+        ${extras}
+        ${d?.fonte !== undefined ? '<p class="tip-obs">Antes da coleta: só terminal e jogos.</p>' : ''}
+      </div>`;
+    return `<div class="dia${futuro ? ' futuro' : ''}${s === hojeIso ? ' hoje' : ''}${fds ? ' fds' : ''}${d?.fonte !== undefined ? ' hist' : ''}"${futuro ? '' : ' tabindex="0"'} aria-label="${sem} ${n}: ${d ? horas(tot) : 'sem uso'}">
+      <div class="uso-pilha">${partes}</div>${dica}<span class="n${n === 1 || n % 5 === 0 || s === hojeIso ? ' sempre' : ''}">${n}</span></div>`;
   }).join('');
+  const linhaMedia = media ? `<div class="media" style="bottom:${(100 * media / teto).toFixed(2)}%"><span>média ${horas(media)}</span></div>` : '';
   const mes = doMes.map((s) => dias.get(s)).filter(Boolean);
   const legenda = CAT_USO.map(([k, nome]) => `<span><i class="seg-${k}"></i>${nome} <b>${horas(soma(mes, k))}</b></span>`).join('');
   const nomeMes = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][Number(ym.slice(5)) - 1];
@@ -796,7 +818,7 @@ function usoPage(nota) {
   <section class="uso-tiles">${tiles}</section>
   <section class="card-w uso-mes" aria-labelledby="uso-mes-titulo">
     <p class="lbl" id="uso-mes-titulo">Por dia em ${nomeMes}</p>
-    <div class="uso-barras">${barras}</div>
+    <div class="uso-graf"><div class="uso-grade">${grade}${linhaMedia}</div><div class="uso-barras">${barras}</div></div>
     <div class="legenda">${legenda}</div>
     <p class="sub">Tempo ativo no PC. Dias antes de ${inicioColeta ? dataCurta(inicioColeta) : 'a coleta começar'} mostram só terminal (pelas conversas do Claude) e jogos (pelo log da Steam, tempo com o jogo aberto); navegador e YouTube só a partir da coleta.</p>
   </section>

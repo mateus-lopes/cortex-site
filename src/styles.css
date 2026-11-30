@@ -411,20 +411,52 @@ a.card:hover { border-color: var(--accent); }
 .uso .sub { margin: 6px 0 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
 .uso-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 .uso-dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
-.seg-terminal-ts { background: var(--c-info); }
-.seg-terminal-pessoal { background: var(--c-question); }
-.seg-navegador { background: var(--c-warning); }
-.seg-youtube { background: var(--c-danger); }
-.seg-jogos { background: var(--c-tip); }
-.seg-outros { background: var(--muted); }
-.uso-barras { display: flex; align-items: flex-end; gap: 3px; height: 180px; margin: 16px 0 8px; }
-.uso-barras .dia { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; }
-.uso-barras .uso-pilha { flex: 1; display: flex; flex-direction: column-reverse; border-radius: 4px 4px 0 0; overflow: hidden; background: color-mix(in srgb, var(--border) 45%, transparent); }
-.uso-barras .uso-pilha span { display: block; flex-shrink: 0; }
-.uso-barras .so-jogos .uso-pilha span { opacity: .55; }
-.uso-barras .futuro .uso-pilha { background: transparent; }
-.uso-barras .n { height: 16px; padding-top: 3px; font-size: 10px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* categorias: paleta categórica validada (dataviz validate_palette.js), na ordem da pilha */
+.uso { --u-ts: #257de0; --u-pes: #f47230; --u-nav: #00b894; --u-yt: #ec4647; --u-jog: #6a4ce2; --u-out: #9a9a9a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .uso { --u-ts: #338ced; --u-pes: #e76624; --u-nav: #00a888; --u-yt: #eb6263; --u-jog: #9887ef; --u-out: #7a7a7a; } }
+:root[data-theme="dark"] .uso { --u-ts: #338ced; --u-pes: #e76624; --u-nav: #00a888; --u-yt: #eb6263; --u-jog: #9887ef; --u-out: #7a7a7a; }
+.seg-terminal-ts { background: var(--u-ts); }
+.seg-terminal-pessoal { background: var(--u-pes); }
+.seg-navegador { background: var(--u-nav); }
+.seg-youtube { background: var(--u-yt); }
+.seg-jogos { background: var(--u-jog); }
+.seg-outros { background: var(--u-out); }
+.uso-jogos .trilho i { background: var(--u-jog) !important; }
+
+/* gráfico por dia: eixo em horas à esquerda, dias embaixo */
+.uso-graf { position: relative; height: 240px; margin: 18px 0 10px; padding-left: 30px; }
+.uso-grade { position: absolute; left: 30px; right: 0; top: 0; bottom: 20px; pointer-events: none; }
+.uso-grade .g { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border); }
+.uso-grade .g span { position: absolute; right: calc(100% + 6px); top: -7px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.uso-grade .media { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--text); opacity: .55; z-index: 1; }
+.uso-grade .media span { position: absolute; right: 0; bottom: 3px; font-size: 11px; font-weight: 600; color: var(--text); background: var(--surface); padding: 0 4px; border-radius: 4px; }
+.uso-barras { position: relative; display: flex; gap: 3px; height: 100%; }
+.uso-barras .dia { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; outline: none; cursor: default; }
+.uso-barras .uso-pilha { height: calc(100% - 20px); display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 4px; }
+.uso-barras .uso-pilha span { display: block; flex: 0 0 auto; min-height: 2px; }
+.uso-barras .uso-pilha span:last-child { border-radius: 4px 4px 0 0; }
+.uso-barras .dia:hover .uso-pilha, .uso-barras .dia:focus .uso-pilha { background: color-mix(in srgb, var(--border) 55%, transparent); }
+.uso-barras .hist .uso-pilha span { opacity: .8; }
+.uso-barras .n { height: 20px; padding-top: 5px; font-size: 11px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+.uso-barras .fds .n { opacity: .6; }
 .uso-barras .hoje .n { color: var(--text); font-weight: 700; }
+.uso-barras .dia:hover .n, .uso-barras .dia:focus .n { color: var(--text); font-weight: 700; }
+
+/* dica do dia (mouse, toque ou teclado) */
+.uso-barras .tip { display: none; position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 5; width: 230px;
+  padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0,0,0,.16); font-size: 12px; color: var(--muted); }
+.uso-barras .tip.esq { left: 0; transform: none; }
+.uso-barras .tip.dir { left: auto; right: 0; transform: none; }
+.uso-barras .dia:hover .tip, .uso-barras .dia:focus .tip { display: block; }
+.uso-barras .tip p { margin: 4px 0 0; line-height: 1.4; }
+.uso-barras .tip .tip-dia { margin: 0 0 6px; display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--text); }
+.uso-barras .tip ul { list-style: none; margin: 0; padding: 0; }
+.uso-barras .tip li { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+.uso-barras .tip li i { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+.uso-barras .tip li b { margin-left: auto; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.uso-barras .tip .tip-jogos { padding-left: 14px; }
+.uso-barras .tip .tip-obs { font-style: italic; opacity: .8; }
+@media (max-width: 640px) { .uso-barras { gap: 2px; } .uso-barras .n:not(.sempre) { visibility: hidden; } .uso-graf { height: 200px; } }
 .uso .legenda i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .uso .legenda b { color: var(--text); font-weight: 600; }
 .uso-jogos { list-style: none; margin: 12px 0 0; padding: 0; }
@@ -458,4 +490,4 @@ a.card:hover { border-color: var(--accent); }
 .sinais p { margin: 6px 0 0 17px; font-size: 12px; line-height: 1.45; }
 @media (max-width: 560px) { .saude summary { flex-wrap: wrap; } .medidor { order: 3; width: 100%; } .medidor i { flex: 1; } }
 @media (max-width: 760px) { .uso-tiles { grid-template-columns: 1fr 1fr; } .uso-dupla { grid-template-columns: 1fr; } }
-@media (max-width: 480px) { .uso-barras { gap: 2px; height: 150px; } .uso .v.big { font-size: 22px; } }
+@media (max-width: 480px) { .uso .v.big { font-size: 22px; } }
