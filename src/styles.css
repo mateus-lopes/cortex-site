@@ -137,6 +137,7 @@ table:not(.abrir) tr.fechada { display: none; }
 table.abrir tr.toggle-fechadas td { border-top: 1px solid var(--border); }
 tr.fechada td { color: var(--muted); }
 tr.toggle-fechadas td { text-align: center; font-size: .8rem; padding: 6px 12px; }
+tr.total td { font-weight: 600; border-top: 2px solid var(--border); white-space: nowrap; }
 table.mini { font-size: .8rem; }
 table.mini th, table.mini td { padding: 4px 8px; }
 .props .table-wrap { margin: 4px 0; }

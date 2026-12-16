@@ -135,6 +135,7 @@ function compare(a, b) {
 }
 
 const FECHADOS = ['quitada', 'encerrada'];
+const SOMAR = ['Parcela', 'Valor', 'Total pago', 'Total da dívida'];
 
 function runDataview(query, self, notes) {
   const q = query.replace(/\s+/g, ' ').trim();
@@ -178,8 +179,14 @@ function runDataview(query, self, notes) {
   const toggle = fechadas.length
     ? `<tr class="toggle-fechadas"><td colspan="${cols.length}"><a href="#" onclick="const t=this.closest('table');t.classList.toggle('abrir');this.textContent=t.classList.contains('abrir')?'ocultar ${rotulo}':'ver ${fechadas.length} ${rotulo}';return false">ver ${fechadas.length} ${rotulo}</a></td></tr>`
     : '';
+  // Linha de total (só nas tabelas de finanças): soma das colunas de dinheiro, só das linhas ativas
+  const somar = from.startsWith('Finanças/') && !groupBy ? cols.map((c) => SOMAR.includes(c.label)) : [];
+  const ativas = rows.filter((r) => r.data?.status === 'ativa');
+  const total = somar.some(Boolean)
+    ? `<tr class="total">${cols.map((c, i) => `<td>${i === 0 ? `Total · ${ativas.length} ativas` : somar[i] ? inlineValue(Math.round(ativas.reduce((s, r) => s + (Number(get(r, c.expr)) || 0), 0) * 100) / 100) : ''}</td>`).join('')}</tr>`
+    : '';
   return `<div class="table-wrap"><table><thead><tr>${cols.map((c) => `<th>${escapeHtml(c.label)}</th>`).join('')}</tr></thead>
-<tbody>${abertas.map((r) => tr(r)).join('\n')}${fechadas.map((r) => tr(r, ' class="fechada"')).join('\n')}${toggle}</tbody></table></div>`;
+<tbody>${abertas.map((r) => tr(r)).join('\n')}${total}${fechadas.map((r) => tr(r, ' class="fechada"')).join('\n')}${toggle}</tbody></table></div>`;
 }
 
 // Valor de frontmatter em HTML: wikilink vira link, número no formato brasileiro, data curta
