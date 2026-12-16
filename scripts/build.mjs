@@ -134,7 +134,7 @@ function compare(a, b) {
   return String(a).localeCompare(String(b), 'pt-BR');
 }
 
-const FECHADOS = ['quitada', 'encerrada'];
+const FECHADOS = ['quitada', 'pausada']; // escondidas atrás do link na tabela (dívida quitada, conta pausada)
 const SOMAR = ['Parcela', 'Valor', 'Total pago', 'Total da dívida'];
 
 function runDataview(query, self, notes) {
