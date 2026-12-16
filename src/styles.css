@@ -134,6 +134,7 @@ th, td { padding: 8px 12px; text-align: left; vertical-align: top; border-bottom
 th { font-weight: 600; color: var(--muted); font-size: .8rem; white-space: nowrap; }
 tbody tr:last-child td { border-bottom: 0; }
 table:not(.abrir) tr.fechada { display: none; }
+table.abrir tr.toggle-fechadas td { border-top: 1px solid var(--border); }
 tr.fechada td { color: var(--muted); }
 tr.toggle-fechadas td { text-align: center; font-size: .8rem; padding: 6px 12px; }
 table.mini { font-size: .8rem; }
