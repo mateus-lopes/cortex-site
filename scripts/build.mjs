@@ -114,6 +114,19 @@ function parseWhere(expr, self) {
   });
 }
 
+// Coluna: campo, ou conta simples com + e * (ex.: entrada + valor-parcela * parcelas, sum(pagamentos.valor))
+function evalExpr(note, expr) {
+  if (!/[+*]|^sum\(/.test(expr)) return field(note, expr);
+  const factor = (f) => {
+    f = f.trim();
+    const s = f.match(/^sum\(([\wÀ-ſ-]+)\.([\wÀ-ſ-]+)\)$/);
+    if (s) return [field(note, s[1]) ?? []].flat().reduce((t, x) => t + Number(x?.[s[2]] ?? 0), 0);
+    return /^-?\d+(\.\d+)?$/.test(f) ? Number(f) : Number(field(note, f) ?? 0);
+  };
+  const total = expr.split(/\s\+\s/).reduce((t, term) => t + term.split(/\s\*\s/).reduce((p, f) => p * factor(f), 1), 0);
+  return Math.round(total * 100) / 100;
+}
+
 function compare(a, b) {
   const empty = (v) => v === undefined || v === null || v === '';
   if (empty(a) || empty(b)) return empty(a) - empty(b);
@@ -134,7 +147,7 @@ function runDataview(query, self, notes) {
   let rows = notes.filter((n) => (n.folder === from || n.folder.startsWith(`${from}/`)) && filters.every((f) => f(n)));
   const sorts = sort ? sort.split(',').map((s) => { const [k, dir] = s.trim().split(/\s+/); return { k, desc: /desc/i.test(dir ?? '') }; }) : [];
 
-  let get = (row, expr) => field(row, expr);
+  let get = (row, expr) => evalExpr(row, expr);
   if (groupBy) {
     const groups = new Map();
     for (const n of rows) {
