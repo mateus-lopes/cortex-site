@@ -208,7 +208,7 @@ function resolveWikilinks(md) {
 
 function extractBlocks(md, blocks, note, notes) {
   // dataview -> tabela gerada (ou some)
-  md = md.replace(/```dataview\n([\s\S]*?)```\n?/g, (_, q) => {
+  md = md.replace(/^```dataview\n([\s\S]*?)```\n?/gm, (_, q) => {
     try {
       blocks.push(runDataview(q, note, notes));
       return `\n@@BLOCK${blocks.length - 1}@@\n`;
@@ -225,7 +225,11 @@ function extractBlocks(md, blocks, note, notes) {
     if (!m) { out.push(lines[i]); continue; }
     const inner = [];
     while (i + 1 < lines.length && lines[i + 1].startsWith('>')) inner.push(lines[++i].replace(/^>\s?/, ''));
-    const body = marked.parse(inner.join('\n'));
+    // dataview dentro do callout (ex.: lista recolhida) vira tabela no próprio corpo
+    const innerMd = inner.join('\n').replace(/^```dataview\n([\s\S]*?)```\n?/gm, (_, q) => {
+      try { return `\n${runDataview(q, note, notes)}\n\n`; } catch (e) { console.warn(`  dataview ignorado em ${note.name}: ${e.message}`); return ''; }
+    });
+    const body = marked.parse(innerMd);
     const type = m[1].toLowerCase();
     const title = m[3] ? marked.parseInline(m[3]) : type.charAt(0).toUpperCase() + type.slice(1);
     blocks.push(m[2]
