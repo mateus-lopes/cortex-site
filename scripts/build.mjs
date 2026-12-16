@@ -407,7 +407,7 @@ function homeData(notes) {
     }
     for (const d of dividas) {
       const inicio = String(d.data.inicio ?? '');
-      const dia = /^\d{4}-\d{2}-\d{2}$/.test(inicio) ? inicio.slice(8) : 10;
+      const dia = d.data.vencimento ? pad(Number(d.data.vencimento)) : /^\d{4}-\d{2}-\d{2}$/.test(inicio) ? inicio.slice(8) : 10;
       const pagouDivida = pagou('divida', d.name) || [d.data.pagamentos ?? []].flat().some((p) => String(p?.data ?? '').startsWith(ym));
       if (pagouDivida) continue;
       if (d.data.status === 'a contratar' && inicio.slice(0, 7) === ym) {
@@ -436,7 +436,7 @@ function homeData(notes) {
   eventos.sort((a, b) => a.data.localeCompare(b.data));
 
   const ultimoSaldo = (d) => Number([d.data.saldos ?? []].flat().at(-1)?.valor ?? d.data.valor ?? 0);
-  const dividaTotal = dividas.reduce((s, d) => s + ultimoSaldo(d), 0);
+  const dividaTotal = dividas.filter((d) => d.data.painel !== false).reduce((s, d) => s + ultimoSaldo(d), 0);
 
   // Igreja: GP às quartas (horário e locais da nota Próximo GP), Palavra às terças
   const gp = notes.find((n) => n.name === 'Próximo GP')?.data ?? {};
@@ -474,12 +474,14 @@ function homeData(notes) {
 
 const RENDA_BASE = 5100;        // seção 4, item 1
 const DENTISTA_ATRASADO = 512;  // seção 4, item 6: pago no mês seguinte à quitação da dívida de maior taxa
-const CORES_DIVIDA = ['#ff9f0a', '#0a84ff', '#bf5af2', '#30b0c7', '#34c759', '#ff375f', '#8e8e93']; // pela ordem de taxa; sem repetir cor
+const CORES_DIVIDA = ['#ff9f0a', '#0a84ff', '#bf5af2', '#30b0c7', '#34c759', '#ff375f', '#ffd60a', '#64d2ff', '#ac8e68', '#8e8e93', '#5e5ce6']; // pela ordem de taxa; sem repetir cor
 
 function financeData(notes) {
   const inFolder = (f) => notes.filter((n) => n.folder === f);
   const contas = inFolder('Finanças/Contas').filter((n) => n.data.tipo === 'conta' && n.data.status === 'ativa');
-  const todas = inFolder('Finanças/Dívidas').filter((n) => n.data.tipo === 'divida');
+  // painel: false (ex.: Casa na praia) fica fora do total, do gráfico e dos cards; a parcela ainda pesa na sobra
+  const todasComFora = inFolder('Finanças/Dívidas').filter((n) => n.data.tipo === 'divida');
+  const todas = todasComFora.filter((n) => n.data.painel !== false);
   const painel = todas.filter((d) => ['ativa', 'a contratar'].includes(d.data.status))
     .sort((a, b) => Number(a.data.prioridade ?? 99) - Number(b.data.prioridade ?? 99) || Number(b.data['taxa-mensal'] ?? 0) - Number(a.data['taxa-mensal'] ?? 0));
   const antecipa = (d) => d.data.antecipar !== false;
@@ -488,7 +490,7 @@ function financeData(notes) {
 
   const saldos = (d) => [d.data.saldos ?? []].flat().filter((x) => x?.['mês']).map((x) => ({ mes: String(x['mês']), valor: Number(x.valor) }));
   const ultimoSaldo = (d) => saldos(d).at(-1)?.valor ?? Number(d.data.valor ?? 0);
-  const curto = (d) => d.name.split(' ')[0];
+  const curto = (d) => (todas.filter((o) => o.name.split(' ')[0] === d.name.split(' ')[0]).length > 1 ? d.name : d.name.split(' ')[0]);
   const mesCurto = (ym) => `${MONTHS[Number(ym.slice(5)) - 1]}/${ym.slice(0, 4)}`;
 
   // Histórico real: do primeiro ao último mês com saldo (todas as dívidas, inclusive quitadas)
@@ -500,7 +502,8 @@ function financeData(notes) {
   const contasTotal = contas.reduce((s, c) => s + Number(c.data.valor ?? 0), 0);
   // Parcelas que pesam todo mês: deixa de fora as dívidas com no máximo uma parcela restante (avulsas, como Josué e Festa)
   const restantes = (d) => Number(d.data.parcelas ?? 0) - Number(d.data['parcelas-pagas'] ?? 0);
-  const parcelas = painel.filter((d) => restantes(d) > 1).reduce((s, d) => s + Number(d.data['valor-parcela'] ?? 0), 0);
+  const fora = todasComFora.filter((d) => d.data.painel === false && d.data.status === 'ativa');
+  const parcelas = [...painel, ...fora].filter((d) => restantes(d) > 1).reduce((s, d) => s + Number(d.data['valor-parcela'] ?? 0), 0);
   const sobra = RENDA_BASE - contasTotal - parcelas;
   const extra = sobra - teto;
   const estado = ordem.map((d) => ({
