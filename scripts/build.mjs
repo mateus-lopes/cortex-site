@@ -179,7 +179,7 @@ function runDataview(query, self, notes) {
     ? `<tr class="toggle-fechadas"><td colspan="${cols.length}"><a href="#" onclick="const t=this.closest('table');t.classList.toggle('abrir');this.textContent=t.classList.contains('abrir')?'ocultar ${rotulo}':'ver ${fechadas.length} ${rotulo}';return false">ver ${fechadas.length} ${rotulo}</a></td></tr>`
     : '';
   return `<div class="table-wrap"><table><thead><tr>${cols.map((c) => `<th>${escapeHtml(c.label)}</th>`).join('')}</tr></thead>
-<tbody>${abertas.map((r) => tr(r)).join('\n')}${toggle}${fechadas.map((r) => tr(r, ' class="fechada"')).join('\n')}</tbody></table></div>`;
+<tbody>${abertas.map((r) => tr(r)).join('\n')}${fechadas.map((r) => tr(r, ' class="fechada"')).join('\n')}${toggle}</tbody></table></div>`;
 }
 
 // Valor de frontmatter em HTML: wikilink vira link, número no formato brasileiro, data curta
