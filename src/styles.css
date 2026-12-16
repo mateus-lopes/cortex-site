@@ -303,6 +303,10 @@ a.card:hover { border-color: var(--accent); }
 .pill { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--rotina-borda); background: var(--rotina-btn); font-size: 14px; }
 
 .fin-cards { display: grid; grid-template-columns: 1.2fr repeat(var(--n, 2), minmax(0, 1fr)); gap: 12px; }
+.total-div { display: flex; flex-direction: column; }
+.comp-div { margin-top: auto; padding-top: 14px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.comp-div .row { display: flex; justify-content: space-between; gap: 10px; }
+.comp-div .row > span { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
 .divida {
   display: flex; flex-direction: column; border-radius: 18px; padding: 18px 20px; text-decoration: none; color: var(--text);
   background: color-mix(in srgb, var(--c) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--c) 30%, transparent);

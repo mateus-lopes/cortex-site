@@ -240,11 +240,15 @@ function renderFinancas(D) {
 
   // Dívida total + um card por dívida (ordem de taxa)
   const total = F.dividas.reduce((s, d) => s + d.saldo, 0);
-  q('[data-fin-cards]').style.setProperty('--n', F.dividas.length);
-  q('[data-fin-cards]').innerHTML = `<div class="card-w">
+  // Total à esquerda (ocupa as linhas todas) e os cards das dívidas em grade de até 4 por linha
+  const colunas = Math.min(4, F.dividas.length);
+  const linhas = Math.ceil(F.dividas.length / colunas);
+  q('[data-fin-cards]').style.setProperty('--n', colunas);
+  q('[data-fin-cards]').innerHTML = `<div class="card-w total-div" style="grid-row: span ${linhas}">
       <p class="lbl">Dívida total</p>
       <p class="v huge">${money(total)}</p>
-      <p class="s">o que falta pagar · ${F.dividas.map((d) => `${esc(d.curto)} ${money(d.saldo)}`).join(' + ')}</p>
+      <p class="s">o que falta pagar</p>
+      <div class="comp-div">${F.dividas.map((d) => `<div class="row"><span><span class="sw" style="background:${d.cor}"></span>${esc(d.curto)}</span><b class="num">${money(d.saldo)}</b></div>`).join('')}</div>
     </div>`
     + F.dividas.map((d) => `<a class="divida" href="${d.url}" style="--c:${d.cor}">
       <p class="lbl">${esc(d.nome)} · ${d.taxa.toLocaleString('pt-BR')}% a.m.</p>
