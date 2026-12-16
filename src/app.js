@@ -242,9 +242,9 @@ function renderFinancas(D) {
   const total = F.dividas.reduce((s, d) => s + d.saldo, 0);
   // Total à esquerda (ocupa as linhas todas) e os cards das dívidas em grade de até 4 por linha
   const colunas = Math.min(4, F.dividas.length);
-  const linhas = Math.ceil(F.dividas.length / colunas);
+  const linhasDiv = Math.ceil(F.dividas.length / colunas);
   q('[data-fin-cards]').style.setProperty('--n', colunas);
-  q('[data-fin-cards]').innerHTML = `<div class="card-w total-div" style="grid-row: span ${linhas}">
+  q('[data-fin-cards]').innerHTML = `<div class="card-w total-div" style="grid-row: span ${linhasDiv}">
       <p class="lbl">Dívida total</p>
       <p class="v huge">${money(total)}</p>
       <p class="s">o que falta pagar</p>
