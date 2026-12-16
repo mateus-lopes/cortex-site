@@ -134,6 +134,8 @@ function compare(a, b) {
   return String(a).localeCompare(String(b), 'pt-BR');
 }
 
+const FECHADOS = ['quitada', 'encerrada'];
+
 function runDataview(query, self, notes) {
   const q = query.replace(/\s+/g, ' ').trim();
   const m = q.match(/^TABLE WITHOUT ID (.+?) FROM "([^"]+)"(?: WHERE (.+?))?(?: GROUP BY ([\wÀ-ſ.-]+))?(?: SORT (.+))?$/i);
@@ -167,8 +169,17 @@ function runDataview(query, self, notes) {
   });
   if (!rows.length) return '<p class="empty">Nada por aqui.</p>';
   const cell = (v) => (Array.isArray(v) ? v.map(inlineValue).join(', ') : inlineValue(v));
+  const tr = (r, cls = '') => `<tr${cls}>${cols.map((c) => `<td>${cell(get(r, c.expr))}</td>`).join('')}</tr>`;
+  // Linhas encerradas (dívida quitada, conta encerrada) ficam escondidas atrás de um link na própria tabela
+  const fechada = (r) => !groupBy && FECHADOS.includes(String(r.data?.status ?? ''));
+  const abertas = rows.filter((r) => !fechada(r));
+  const fechadas = rows.filter(fechada);
+  const rotulo = fechadas.length ? `${fechadas[0].data.status}s` : '';
+  const toggle = fechadas.length
+    ? `<tr class="toggle-fechadas"><td colspan="${cols.length}"><a href="#" onclick="const t=this.closest('table');t.classList.toggle('abrir');this.textContent=t.classList.contains('abrir')?'ocultar ${rotulo}':'ver ${fechadas.length} ${rotulo}';return false">ver ${fechadas.length} ${rotulo}</a></td></tr>`
+    : '';
   return `<div class="table-wrap"><table><thead><tr>${cols.map((c) => `<th>${escapeHtml(c.label)}</th>`).join('')}</tr></thead>
-<tbody>${rows.map((r) => `<tr>${cols.map((c) => `<td>${cell(get(r, c.expr))}</td>`).join('')}</tr>`).join('\n')}</tbody></table></div>`;
+<tbody>${abertas.map((r) => tr(r)).join('\n')}${toggle}${fechadas.map((r) => tr(r, ' class="fechada"')).join('\n')}</tbody></table></div>`;
 }
 
 // Valor de frontmatter em HTML: wikilink vira link, número no formato brasileiro, data curta
